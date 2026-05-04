@@ -8,7 +8,7 @@ import sys
 import tempfile
 import zipfile
 
-SRC_DIR = Path(__file__).resolve().parents[1] / "src"
+SRC_DIR = Path(__file__).resolve().parents[2] / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
@@ -16,7 +16,7 @@ import argparse
 
 import requests
 
-from ednoda_capstone_data.acquisition import DATASET_SPECS, expand_dataset_names
+from ednoda_capstone_data.preprocessing.acquisition import DATASET_SPECS, expand_dataset_names
 
 
 def _download_file(url: str, output_path: Path) -> None:

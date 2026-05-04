@@ -1,0 +1,12 @@
+pandas
+pyarrow
+pyyaml
+requests
+python-dotenv
+
+[dev]
+pytest
+
+[nlp]
+spacy
+textstat

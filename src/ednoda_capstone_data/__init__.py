@@ -1,6 +1,6 @@
 """ednoda-capstone-data package."""
 
-from .schemas import (
+from .preprocessing.schemas import (
     GRAMMAR_REFERENCE_COLUMNS,
     LICENSES_COLUMNS,
     SENTENCES_COLUMNS,

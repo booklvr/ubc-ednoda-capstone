@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 
-SRC_DIR = Path(__file__).resolve().parents[1] / "src"
+SRC_DIR = Path(__file__).resolve().parents[2] / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
@@ -12,8 +12,8 @@ from datetime import datetime, timezone
 
 import pandas as pd
 
-from ednoda_capstone_data.io_utils import ensure_columns
-from ednoda_capstone_data.schemas import LICENSES_COLUMNS, SENTENCES_COLUMNS, SOURCE_REGISTRY_COLUMNS
+from ednoda_capstone_data.preprocessing.io_utils import ensure_columns
+from ednoda_capstone_data.preprocessing.schemas import LICENSES_COLUMNS, SENTENCES_COLUMNS, SOURCE_REGISTRY_COLUMNS
 
 
 def _now() -> str:
@@ -45,7 +45,7 @@ def main() -> None:
                 "source_url": "https://github.com/yukiar/CEFR-SP",
                 "local_raw_path": "data/raw/cefr_sp",
                 "download_method": "manual_or_scripted",
-                "ingest_script": "scripts/ingest_cefr_sp.py",
+                "ingest_script": "scripts/preprocessing/ingest_cefr_sp.py",
                 "license_label": "Unknown (verify upstream)",
                 "license_url": pd.NA,
                 "notes": "Recursive tabular ingestion with heuristic text/cefr detection. Upstream corpus expected under /CEFR-SP in the source repo.",
@@ -59,7 +59,7 @@ def main() -> None:
                 "source_url": "https://github.com/openlanguageprofiles/olp-en-cefrj",
                 "local_raw_path": "data/raw/cefrj",
                 "download_method": "manual_or_scripted",
-                "ingest_script": "scripts/ingest_cefrj_vocabulary.py;scripts/ingest_cefrj_grammar.py",
+                "ingest_script": "scripts/preprocessing/ingest_cefrj_vocabulary.py;scripts/preprocessing/ingest_cefrj_grammar.py",
                 "license_label": "CEFR-J terms (verify)",
                 "license_url": pd.NA,
                 "notes": "Includes vocabulary profile and grammar profile; optional Octanove C1/C2 file. Project site: http://www.cefr-j.org/.",
@@ -73,7 +73,7 @@ def main() -> None:
                 "source_url": pd.NA,
                 "local_raw_path": "data/raw/ednoda_snapshot",
                 "download_method": "internal_export",
-                "ingest_script": "scripts/ingest_ednoda_snapshot.py",
+                "ingest_script": "scripts/preprocessing/ingest_ednoda_snapshot.py",
                 "license_label": "Internal/Private",
                 "license_url": pd.NA,
                 "notes": "Optional snapshot for research; redistribution likely restricted.",
