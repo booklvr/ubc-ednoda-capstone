@@ -1,6 +1,7 @@
 from ednoda_capstone_data.features import compute_surface_features, lexical_density_from_pos, safe_divide, surface_tokens
 
 
+
 def test_surface_tokens_basic():
     assert surface_tokens("Hello, world! It's fine.") == ["Hello", "world", "It's", "fine"]
 

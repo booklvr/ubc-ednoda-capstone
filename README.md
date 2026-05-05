@@ -17,6 +17,36 @@ This repository is the data foundation for the capstone project. Its job is to i
 - Not the final modeling notebook deliverable
 - Not a bundled copy of the public datasets; students still need to place raw files in `data/raw/`
 
+## Repository Structure
+
+```
+src/ednoda_capstone_data/
+  ├── __init__.py                 # Top-level package exports
+  ├── preprocessing/              # Data acquisition, ingestion, normalization, validation
+  │   ├── acquisition.py
+  │   ├── ingest.py
+  │   ├── io_utils.py
+  │   ├── normalize.py
+  │   ├── schemas.py
+  │   ├── sources.py
+  │   └── validate.py
+  ├── features/                   # Feature extraction helpers
+  │   └── surface.py
+  └── modeling/                   # Future: modeling, training, evaluation
+
+scripts/
+  ├── preprocessing/              # Data download, ingestion, merge, validate, describe
+  │   ├── build_all.py
+  │   ├── fetch_public_data.py
+  │   ├── preflight_check.py
+  │   ├── ingest_*.py
+  │   ├── merge_processed_tables.py
+  │   ├── validate_processed_tables.py
+  │   ├── describe_processed_data.py
+  │   └── enrich_sentence_features.py
+  └── modeling/                   # Future: modeling scripts
+```
+
 ## Current Day-1 Scope
 
 For the initial capstone handoff, the recommended working set is:
@@ -57,9 +87,9 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python -m pytest -q
-python scripts/fetch_public_data.py cefr-sp cefr-j
-python scripts/preflight_check.py
-python scripts/build_all.py
+python scripts/preprocessing/fetch_public_data.py cefr-sp cefr-j
+python scripts/preprocessing/preflight_check.py
+python scripts/preprocessing/build_all.py
 ```
 
 At this point:
@@ -73,7 +103,7 @@ At this point:
 ```bash
 python -m pip install --no-build-isolation -e .[dev]
 python -m pytest -q
-python scripts/preflight_check.py
+python scripts/preprocessing/preflight_check.py
 ```
 
 If editable install fails in a constrained environment, use the standard `requirements.txt` flow above.
@@ -81,7 +111,7 @@ If editable install fails in a constrained environment, use the standard `requir
 ### Full build after raw data is present
 
 ```bash
-python scripts/build_all.py
+python scripts/preprocessing/build_all.py
 ```
 
 Successful build outputs:
@@ -110,29 +140,29 @@ This repository does not currently ship with those datasets included.
 
 ## Operations
 
-- Preflight check: `python scripts/preflight_check.py`
+- Preflight check: `python scripts/preprocessing/preflight_check.py`
 - Tests: `python -m pytest -q`
-- Fetch recommended day-one datasets: `python scripts/fetch_public_data.py cefr-sp cefr-j`
-- List available dataset keys: `python scripts/fetch_public_data.py --list`
-- Full build: `python scripts/build_all.py`
-- Day-1 data summary: `python scripts/describe_processed_data.py`
+- Fetch recommended day-one datasets: `python scripts/preprocessing/fetch_public_data.py cefr-sp cefr-j`
+- List available dataset keys: `python scripts/preprocessing/fetch_public_data.py --list`
+- Full build: `python scripts/preprocessing/build_all.py`
+- Day-1 data summary: `python scripts/preprocessing/describe_processed_data.py`
 
 ## First-Time Contributor Workflow
 
 1. Create and activate `.venv`.
 2. Install dependencies.
 3. Run `python -m pytest -q`.
-4. Run `python scripts/fetch_public_data.py cefr-sp cefr-j`.
-5. Run `python scripts/preflight_check.py`.
-6. Run `python scripts/build_all.py`.
-7. Run `python scripts/describe_processed_data.py`.
+4. Run `python scripts/preprocessing/fetch_public_data.py cefr-sp cefr-j`.
+5. Run `python scripts/preprocessing/preflight_check.py`.
+6. Run `python scripts/preprocessing/build_all.py`.
+7. Run `python scripts/preprocessing/describe_processed_data.py`.
 8. Inspect `data/processed/day1_summary.md`, `data/processed/validation_summary.json`, and `data/processed/build_manifest.json`.
 
 ## What success looks like
 
 - `python -m pytest -q` passes.
-- `scripts/preflight_check.py` shows required CEFR-SP + CEFR-J files present once data is added.
-- `scripts/build_all.py` completes and writes:
+- `scripts/preprocessing/preflight_check.py` shows required CEFR-SP + CEFR-J files present once data is added.
+- `scripts/preprocessing/build_all.py` completes and writes:
   - processed parquet tables
   - `data/processed/validation_summary.json`
   - `data/processed/build_manifest.json`
@@ -140,7 +170,7 @@ This repository does not currently ship with those datasets included.
 
 ## Re-running The Build
 
-`python scripts/build_all.py` is intended to be safe to rerun.
+`python scripts/preprocessing/build_all.py` is intended to be safe to rerun.
 
 - The pipeline rewrites the fixed parquet outputs in `data/interim/` and `data/processed/`
 - It does not append new rows onto old parquet files
@@ -173,7 +203,7 @@ If you want day-one NLP features on the processed sentences table, install the o
 ```bash
 python -m pip install '.[nlp]'
 python -m spacy download en_core_web_sm
-python scripts/enrich_sentence_features.py
+python scripts/preprocessing/enrich_sentence_features.py
 ```
 
 This writes `data/processed/sentence_features.parquet` with:
@@ -196,4 +226,4 @@ This is intended as a lightweight baseline feature table for students, not a fin
 
 - See `docs/dataset_acquisition.md` for current source links, licensing notes, and the scripted/manual acquisition split.
 - For internal Ednoda production exports, see `docs/production_snapshot_ingestion.md`.
-- If exporting `education_nodes`/`node_analyses` CSVs, use `python scripts/prepare_ednoda_snapshot_from_exports.py` before ingestion.
+- If exporting `education_nodes`/`node_analyses` CSVs, use `python scripts/preprocessing/prepare_ednoda_snapshot_from_exports.py` before ingestion.

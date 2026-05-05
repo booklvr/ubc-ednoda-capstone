@@ -4,12 +4,12 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 
-SRC_DIR = Path(__file__).resolve().parents[1] / "src"
+SRC_DIR = Path(__file__).resolve().parents[2] / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from ednoda_capstone_data.ingest import ingest_cefr_sp
-from ednoda_capstone_data.sources import RAW_CEFR_SP_DIR
+from ednoda_capstone_data.preprocessing.ingest import ingest_cefr_sp
+from ednoda_capstone_data.preprocessing.sources import RAW_CEFR_SP_DIR
 
 
 def main() -> None:

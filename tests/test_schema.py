@@ -1,4 +1,4 @@
-from ednoda_capstone_data.schemas import LICENSES_COLUMNS, SENTENCES_COLUMNS, SOURCE_REGISTRY_COLUMNS
+from ednoda_capstone_data.preprocessing.schemas import LICENSES_COLUMNS, SENTENCES_COLUMNS, SOURCE_REGISTRY_COLUMNS
 
 
 def test_required_sentence_columns_present():

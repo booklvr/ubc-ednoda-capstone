@@ -1,0 +1,15 @@
+Metadata-Version: 2.4
+Name: ednoda-capstone-data
+Version: 0.1.0
+Summary: Reproducible data prep pipeline for UBC MDS-CL capstone sentence recommendation research
+Requires-Python: >=3.10
+Requires-Dist: pandas
+Requires-Dist: pyarrow
+Requires-Dist: pyyaml
+Requires-Dist: requests
+Requires-Dist: python-dotenv
+Provides-Extra: dev
+Requires-Dist: pytest; extra == "dev"
+Provides-Extra: nlp
+Requires-Dist: spacy; extra == "nlp"
+Requires-Dist: textstat; extra == "nlp"

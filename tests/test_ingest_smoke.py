@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from ednoda_capstone_data.ingest import (
+from ednoda_capstone_data.preprocessing.ingest import (
     ingest_cefr_sp,
     ingest_cefrj_grammar,
     ingest_cefrj_vocabulary,

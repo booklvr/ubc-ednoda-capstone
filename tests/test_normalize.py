@@ -1,4 +1,4 @@
-from ednoda_capstone_data.normalize import cefr_to_numeric, normalize_cefr, normalize_text
+from ednoda_capstone_data.preprocessing.normalize import cefr_to_numeric, normalize_cefr, normalize_text
 
 
 def test_normalize_cefr_levels():

@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 
-SRC_DIR = Path(__file__).resolve().parents[1] / "src"
+SRC_DIR = Path(__file__).resolve().parents[2] / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 
 import pandas as pd
 
-from ednoda_capstone_data.sources import (
+from ednoda_capstone_data.preprocessing.sources import (
     RAW_CEFRJ_DIR,
     RAW_CEFR_SP_DIR,
     RAW_EDNODA_DIR,
@@ -25,13 +25,13 @@ from ednoda_capstone_data.sources import (
 )
 
 SCRIPTS = [
-    "scripts/preflight_check.py --for-build",
-    "scripts/ingest_cefr_sp.py",
-    "scripts/ingest_cefrj_vocabulary.py",
-    "scripts/ingest_cefrj_grammar.py",
-    "scripts/ingest_ednoda_snapshot.py",
-    "scripts/merge_processed_tables.py",
-    "scripts/validate_processed_tables.py",
+    "scripts/preprocessing/preflight_check.py --for-build",
+    "scripts/preprocessing/ingest_cefr_sp.py",
+    "scripts/preprocessing/ingest_cefrj_vocabulary.py",
+    "scripts/preprocessing/ingest_cefrj_grammar.py",
+    "scripts/preprocessing/ingest_ednoda_snapshot.py",
+    "scripts/preprocessing/merge_processed_tables.py",
+    "scripts/preprocessing/validate_processed_tables.py",
 ]
 
 

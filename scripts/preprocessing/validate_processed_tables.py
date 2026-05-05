@@ -4,14 +4,14 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 
-SRC_DIR = Path(__file__).resolve().parents[1] / "src"
+SRC_DIR = Path(__file__).resolve().parents[2] / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 import json
 
-from ednoda_capstone_data.sources import RAW_CEFRJ_DIR, RAW_CEFR_SP_DIR, discover_cefr_sp_tabular_files, required_cefrj_paths
-from ednoda_capstone_data.validate import expected_schema_map, read_processed_tables, schema_check, validate_table
+from ednoda_capstone_data.preprocessing.sources import RAW_CEFRJ_DIR, RAW_CEFR_SP_DIR, discover_cefr_sp_tabular_files, required_cefrj_paths
+from ednoda_capstone_data.preprocessing.validate import expected_schema_map, read_processed_tables, schema_check, validate_table
 
 
 def _markdown_section(title: str, body: str) -> str:
