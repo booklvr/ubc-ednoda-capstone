@@ -29,7 +29,7 @@ def main() -> None:
     processed = Path("data/processed")
     processed.mkdir(parents=True, exist_ok=True)
 
-    sentence_frames = [_read(interim / "cefr_sp_sentences.parquet"), _read(interim / "ednoda_sentences.parquet")]
+    sentence_frames = [_read(interim / "cefr_sp_sentences.parquet"), _read(interim / "ednoda_sentences.parquet"),  _read(interim / "ace_cefr_sentences.parquet")]
     sentences = pd.concat([f for f in sentence_frames if not f.empty], ignore_index=True) if any(not f.empty for f in sentence_frames) else pd.DataFrame()
     ensure_columns(sentences, SENTENCES_COLUMNS).to_parquet(processed / "sentences.parquet", index=False)
 
@@ -81,6 +81,20 @@ def main() -> None:
                 "last_verified_utc": now,
                 "included_in_v1": True,
             },
+            {
+                "source_dataset": "ace_cefr",
+                "source_name": "Ace-CEFR",
+                "source_url": "https://arxiv.org/src/2506.14046v1/anc/ace_cefr_labeled.csv",
+                "local_raw_path": "data/raw/ace_cefr",
+                "download_method": "manual_or_scripted",
+                "ingest_script": "scripts/preprocessing/ingest_ace_cefr.py",
+                "license_label": "CC0 1.0 Universal",
+                "license_url": pd.NA,
+                "notes": "Learner-focused sentence corpus.",
+                "version_or_commit": "arXiv:2506.14046v1",
+                "last_verified_utc": now,
+                "included_in_v1": False, 
+            },
         ]
     )
     ensure_columns(source_registry, SOURCE_REGISTRY_COLUMNS).to_parquet(processed / "source_registry.parquet", index=False)
@@ -112,6 +126,15 @@ def main() -> None:
                 "usage_notes": "Restricted to approved capstone collaborators.",
                 "redistribution_notes": "No public redistribution.",
                 "verified_from": "Ednoda internal guidance",
+                "last_verified_utc": now,
+            },
+            {
+                "source_dataset": "ace_cefr",
+                "license_label": "CC0 1.0 Universal",
+                "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                "usage_notes": "Can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission.",
+                "redistribution_notes": "Can distribute under CC0 1.0 Universal license.",
+                "verified_from": "arXiv source files",
                 "last_verified_utc": now,
             },
         ]

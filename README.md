@@ -74,6 +74,9 @@ For the initial capstone handoff, the recommended working set is:
     - `octanove-vocabulary-profile-c1c2-1.0.csv`
 - **Ednoda snapshot (optional)**
   - Local placement: `data/raw/ednoda_snapshot/` (first CSV will be ingested).
+- **ACE CEFR**
+  - Paper site: https://arxiv.org/src/2506.14046v1/
+  - Local placement: `data/raw/ace_cefr`
 
 ## Quickstart
 
@@ -87,7 +90,7 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python -m pytest -q
-python scripts/preprocessing/fetch_public_data.py cefr-sp cefr-j
+python scripts/preprocessing/fetch_public_data.py cefr-sp cefr-j ace-cefr
 python scripts/preprocessing/preflight_check.py
 python scripts/preprocessing/build_all.py
 ```
@@ -135,6 +138,7 @@ Successful build outputs:
 - CEFR-SP: place tabular source files under `data/raw/cefr_sp/`
 - CEFR-J: place required files under `data/raw/cefrj/`
 - Ednoda snapshot: optional CSV under `data/raw/ednoda_snapshot/`
+- ACE CEFR: place tabular source files under `data/raw/ace_cefr/`
 
 This repository does not currently ship with those datasets included.
 
@@ -142,7 +146,7 @@ This repository does not currently ship with those datasets included.
 
 - Preflight check: `python scripts/preprocessing/preflight_check.py`
 - Tests: `python -m pytest -q`
-- Fetch recommended day-one datasets: `python scripts/preprocessing/fetch_public_data.py cefr-sp cefr-j`
+- Fetch recommended day-one datasets: `python scripts/preprocessing/fetch_public_data.py cefr-sp cefr-j ace-cefr`
 - List available dataset keys: `python scripts/preprocessing/fetch_public_data.py --list`
 - Full build: `python scripts/preprocessing/build_all.py`
 - Day-1 data summary: `python scripts/preprocessing/describe_processed_data.py`
@@ -152,7 +156,7 @@ This repository does not currently ship with those datasets included.
 1. Create and activate `.venv`.
 2. Install dependencies.
 3. Run `python -m pytest -q`.
-4. Run `python scripts/preprocessing/fetch_public_data.py cefr-sp cefr-j`.
+4. Run `python scripts/preprocessing/fetch_public_data.py cefr-sp cefr-j ace-cefr`.
 5. Run `python scripts/preprocessing/preflight_check.py`.
 6. Run `python scripts/preprocessing/build_all.py`.
 7. Run `python scripts/preprocessing/describe_processed_data.py`.
@@ -187,6 +191,7 @@ Note:
 - **`pytest: command not found`**: run `python -m pytest -q` instead of relying on a shell-level `pytest` executable.
 - **Missing CEFR-J files**: ensure exact filenames under `data/raw/cefrj/`.
 - **No CEFR-SP rows**: verify tabular data exists under `data/raw/cefr_sp/` and includes sentence-like columns.
+- **No ACE-CEFR rows**: verify tabular data exists under `data/raw/ace_cefr/` and includes sentence-like columns.
 - **Invalid CEFR levels**: source values outside A1..C2 are rejected/flagged.
 - **Preflight shows missing data**: expected until raw datasets have been downloaded or exported into `data/raw/`.
 
