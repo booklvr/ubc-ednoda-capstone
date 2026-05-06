@@ -9,3 +9,5 @@ data/processed/
 reports/validation_report.json
 .claude
 .env
+build
+notebooks/
