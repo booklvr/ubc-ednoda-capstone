@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 
 SRC_DIR = Path(__file__).resolve().parents[2] / "src"
+print(SRC_DIR)
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
@@ -18,8 +19,10 @@ from ednoda_capstone_data.preprocessing.sources import (
     RAW_CEFRJ_DIR,
     RAW_CEFR_SP_DIR,
     RAW_EDNODA_DIR,
+    RAW_ACE_CEFR_DIR,
     discover_cefr_sp_tabular_files,
     discover_ednoda_snapshot_files,
+    discover_ace_cefr_files,
     optional_cefrj_paths,
     required_cefrj_paths,
 )
@@ -30,6 +33,7 @@ SCRIPTS = [
     "scripts/preprocessing/ingest_cefrj_vocabulary.py",
     "scripts/preprocessing/ingest_cefrj_grammar.py",
     "scripts/preprocessing/ingest_ednoda_snapshot.py",
+    "scripts/preprocessing/ingest_ace_cefr.py",
     "scripts/preprocessing/merge_processed_tables.py",
     "scripts/preprocessing/validate_processed_tables.py",
 ]
@@ -67,6 +71,7 @@ def main() -> None:
             "cefrj_required": {k: str(v) for k, v in required_cefrj_paths(RAW_CEFRJ_DIR).items()},
             "cefrj_optional": {k: str(v) for k, v in optional_cefrj_paths(RAW_CEFRJ_DIR).items()},
             "ednoda_snapshot": [str(p) for p in discover_ednoda_snapshot_files(RAW_EDNODA_DIR)],
+            "ace_cefr": [str(p) for p in discover_ace_cefr_files(RAW_ACE_CEFR_DIR)],
         },
         "processed_files_written": [str(p) for p in sorted(processed.glob("*.parquet"))],
         "row_counts": {

@@ -47,7 +47,7 @@ def _numeric_level_to_cefr(value: object) -> str | None:
         numeric = int(float(value))
     except (TypeError, ValueError):
         return None
-    mapping = {1: "A1", 2: "A2", 3: "B1", 4: "B2", 5: "C1", 6: "C2"}
+    mapping = {1.0: "A1", 2.0: "A2", 2.5: "A2+", 3.0: "B1", 3.5: "B1+", 4.0: "B2", 4.5: "B2+", 5.0: "C1", 6.0: "C2"}
     return mapping.get(numeric)
 
 
@@ -165,6 +165,53 @@ def ingest_cefr_sp(raw_dir: Path) -> pd.DataFrame:
             )
     return ensure_columns(pd.DataFrame(rows), SENTENCES_COLUMNS)
 
+def ingest_ace_cefr(raw_dir: Path) -> pd.DataFrame:
+    """Ingests the Ace-CEFR dataset and standardizes it to SENTENCES_COLUMNS."""
+    raw_csv = raw_dir / "ace_cefr_labeled.csv"
+    if not raw_csv.exists():
+        print(f"[WARN] Ace-CEFR raw file not found: {raw_csv}")
+        return ensure_columns(pd.DataFrame(), SENTENCES_COLUMNS)
+
+    df = pd.read_csv(raw_csv)
+    rows: list[dict] = []
+    ts = _utc_now()
+
+    for idx, record in df.iterrows():
+        cefr_numeric = record.get("label")
+        text_raw = record.get("text")
+        text_norm = normalize_text(text_raw)
+        
+        if not text_norm:
+            continue
+            
+        rows.append(
+            {
+                "record_id": f"ace_cefr::{idx}",
+                "source_dataset": "ace_cefr",
+                "source_subdataset": raw_csv.name,
+                "source_record_id": str(idx),
+                "text": str(text_raw),
+                "text_normalized": text_norm,
+                "lang": "en",
+                "granularity": "sentence",
+                "cefr_level": _numeric_level_to_cefr(cefr_numeric),
+                "cefr_numeric": cefr_numeric,
+                "difficulty_source": "gold",
+                "topic_hint": pd.NA,
+                "grammar_hint": pd.NA,
+                "grade_hint": pd.NA,
+                "region_hint": pd.NA,
+                "node_type": pd.NA,
+                "license_label": "Unknown (verify arXiv)",
+                "license_url": pd.NA,
+                "is_publicly_redistributable": False,
+                "split": "train",
+                "metadata_json": json.dumps({"raw_label": cefr_numeric}),
+                "created_at_utc": ts,
+            }
+        )
+        
+    return ensure_columns(pd.DataFrame(rows), SENTENCES_COLUMNS)
 
 def _normalize_vocab_record(record: pd.Series, idx: int, list_name: str, ts: str) -> dict:
     cefr = normalize_cefr(record.get("cefr") or record.get("level"))

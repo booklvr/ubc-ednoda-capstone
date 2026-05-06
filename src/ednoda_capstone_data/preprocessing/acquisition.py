@@ -54,6 +54,19 @@ DATASET_SPECS: dict[str, DatasetSpec] = {
         ),
         notes="CEFR-J terms allow research/commercial use with citation according to the upstream repository README.",
     ),
+    "ace-cefr": DatasetSpec(
+        key="ace-cefr",
+        title="Ace-CEFR",
+        mode="scripted",
+        target_dir="data/raw/ace_cefr",
+        notes="Learner-focused sentence corpus from arXiv supplementary materials.",
+        files=[
+            DownloadFile(
+                url="https://arxiv.org/src/2506.14046v1/anc/ace_cefr_labeled.csv",
+                relative_path="ace_cefr_labeled.csv"
+            )
+        ]
+    ),
     "ud-english-esl": DatasetSpec(
         key="ud-english-esl",
         title="UD English-ESL",
@@ -97,8 +110,8 @@ DATASET_SPECS: dict[str, DatasetSpec] = {
 
 
 ALIASES: dict[str, tuple[str, ...]] = {
-    "core": ("cefr-sp", "cefr-j", "ud-english-esl"),
-    "all-scripted": ("cefr-sp", "cefr-j", "ud-english-esl"),
+    "core": ("cefr-sp", "cefr-j", "ud-english-esl", "ace-cefr"),
+    "all-scripted": ("cefr-sp", "cefr-j", "ud-english-esl", "ace-cefr"),
 }
 
 

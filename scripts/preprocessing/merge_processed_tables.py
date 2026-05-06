@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 
-SRC_DIR = Path(__file__).resolve().parents[2] / "src"
+SRC_DIR = Path(__file__).resolve().parents[1] / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
@@ -29,7 +29,7 @@ def main() -> None:
     processed = Path("data/processed")
     processed.mkdir(parents=True, exist_ok=True)
 
-    sentence_frames = [_read(interim / "cefr_sp_sentences.parquet"), _read(interim / "ednoda_sentences.parquet")]
+    sentence_frames = [_read(interim / "cefr_sp_sentences.parquet"), _read(interim / "ednoda_sentences.parquet"),  _read(interim / "ace_cefr_sentences.parquet")]
     sentences = pd.concat([f for f in sentence_frames if not f.empty], ignore_index=True) if any(not f.empty for f in sentence_frames) else pd.DataFrame()
     ensure_columns(sentences, SENTENCES_COLUMNS).to_parquet(processed / "sentences.parquet", index=False)
 
@@ -45,7 +45,7 @@ def main() -> None:
                 "source_url": "https://github.com/yukiar/CEFR-SP",
                 "local_raw_path": "data/raw/cefr_sp",
                 "download_method": "manual_or_scripted",
-                "ingest_script": "scripts/preprocessing/ingest_cefr_sp.py",
+                "ingest_script": "scripts/ingest_cefr_sp.py",
                 "license_label": "Unknown (verify upstream)",
                 "license_url": pd.NA,
                 "notes": "Recursive tabular ingestion with heuristic text/cefr detection. Upstream corpus expected under /CEFR-SP in the source repo.",
@@ -59,7 +59,7 @@ def main() -> None:
                 "source_url": "https://github.com/openlanguageprofiles/olp-en-cefrj",
                 "local_raw_path": "data/raw/cefrj",
                 "download_method": "manual_or_scripted",
-                "ingest_script": "scripts/preprocessing/ingest_cefrj_vocabulary.py;scripts/preprocessing/ingest_cefrj_grammar.py",
+                "ingest_script": "scripts/ingest_cefrj_vocabulary.py;scripts/ingest_cefrj_grammar.py",
                 "license_label": "CEFR-J terms (verify)",
                 "license_url": pd.NA,
                 "notes": "Includes vocabulary profile and grammar profile; optional Octanove C1/C2 file. Project site: http://www.cefr-j.org/.",
@@ -73,13 +73,27 @@ def main() -> None:
                 "source_url": pd.NA,
                 "local_raw_path": "data/raw/ednoda_snapshot",
                 "download_method": "internal_export",
-                "ingest_script": "scripts/preprocessing/ingest_ednoda_snapshot.py",
+                "ingest_script": "scripts/ingest_ednoda_snapshot.py",
                 "license_label": "Internal/Private",
                 "license_url": pd.NA,
                 "notes": "Optional snapshot for research; redistribution likely restricted.",
                 "version_or_commit": "snapshot",
                 "last_verified_utc": now,
                 "included_in_v1": True,
+            },
+            {
+                "source_dataset": "ace_cefr",
+                "source_name": "Ace-CEFR",
+                "source_url": "https://arxiv.org/src/2506.14046v1/anc/ace_cefr_labeled.csv",
+                "local_raw_path": "data/raw/ace_cefr",
+                "download_method": "manual_or_scripted",
+                "ingest_script": "scripts/ingest_ace_cefr.py",
+                "license_label": "CC0 1.0 Universal",
+                "license_url": pd.NA,
+                "notes": "Learner-focused sentence corpus.",
+                "version_or_commit": "arXiv:2506.14046v1",
+                "last_verified_utc": now,
+                "included_in_v1": False, 
             },
         ]
     )
@@ -112,6 +126,15 @@ def main() -> None:
                 "usage_notes": "Restricted to approved capstone collaborators.",
                 "redistribution_notes": "No public redistribution.",
                 "verified_from": "Ednoda internal guidance",
+                "last_verified_utc": now,
+            },
+            {
+                "source_dataset": "ace_cefr",
+                "license_label": "CC0 1.0 Universal",
+                "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                "usage_notes": "Can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission.",
+                "redistribution_notes": "Can distribute under CC0 1.0 Universal license.",
+                "verified_from": "arXiv source files",
                 "last_verified_utc": now,
             },
         ]
