@@ -44,7 +44,9 @@ scripts/
   │   ├── validate_processed_tables.py
   │   ├── describe_processed_data.py
   │   └── enrich_sentence_features.py
-  └── modeling/                   # Future: modeling scripts
+  └── modeling/                   # Grammar tagging and coverage analysis
+      ├── grammar_template.py     # 29 spaCy DependencyMatcher grammar patterns
+      └── check_grammar_coverage.py  # Coverage evaluation against any sentence parquet
 ```
 
 ## Current Day-1 Scope
@@ -195,11 +197,19 @@ Note:
 - **Invalid CEFR levels**: source values outside A1..C2 are rejected/flagged.
 - **Preflight shows missing data**: expected until raw datasets have been downloaded or exported into `data/raw/`.
 
+## Grammar Tagging
+
+`scripts/modeling/grammar_template.py` defines **29 structural grammar patterns** (spaCy `DependencyMatcher`) covering common ESL sentence types. `scripts/modeling/check_grammar_coverage.py` evaluates coverage against any sentence parquet.
+
+Current coverage: **65.8%** on Ednoda sentences, **54.2%** on CEFR-SP (consistent across A1–C2).
+
+See [`docs/grammar_tagging.md`](docs/grammar_tagging.md) for the full template reference, coverage tables, usage instructions, and guidance on extending the template set.
+
 ## Scope
 
-This repo intentionally excludes ML training, embeddings, spaCy, transformers, torch, and API serving.
+This repo intentionally excludes ML training, embeddings, transformers, torch, and API serving.
 
-Lightweight feature extraction is now supported as an optional next step, but it is still separate from full modeling/training.
+Lightweight feature extraction and grammar tagging are supported as optional next steps, but they are separate from full modeling/training.
 
 ## Optional NLP Enrichment
 
