@@ -16,8 +16,10 @@ from ednoda_capstone_data.preprocessing.sources import (
     RAW_CEFR_SP_DIR,
     RAW_EDNODA_DIR,
     RAW_ACE_CEFR_DIR,
+    RAW_CEFR_LEVEL_DIR,
     discover_cefr_sp_tabular_files,
     discover_ednoda_snapshot_files,
+    discover_cefr_level_files,
     optional_cefrj_paths,
     required_cefrj_paths,
 )
@@ -28,7 +30,7 @@ def main() -> None:
     parser.add_argument("--for-build", action="store_true", help="Exit non-zero when required v1 sources are missing")
     args = parser.parse_args()
 
-    for path in [RAW_CEFR_SP_DIR, RAW_CEFRJ_DIR, RAW_EDNODA_DIR, RAW_ACE_CEFR_DIR, Path("data/interim"), Path("data/processed")]:
+    for path in [RAW_CEFR_SP_DIR, RAW_CEFRJ_DIR, RAW_EDNODA_DIR, RAW_ACE_CEFR_DIR, RAW_CEFR_LEVEL_DIR, Path("data/interim"), Path("data/processed")]:
         path.mkdir(parents=True, exist_ok=True)
 
     cefr_sp_files = discover_cefr_sp_tabular_files(RAW_CEFR_SP_DIR)
@@ -36,6 +38,7 @@ def main() -> None:
     cefrj_optional = optional_cefrj_paths(RAW_CEFRJ_DIR)
     ednoda_files = discover_ednoda_snapshot_files(RAW_EDNODA_DIR)
     ace_cefr_files = discover_cefr_sp_tabular_files(RAW_ACE_CEFR_DIR)
+    cefr_level_files = discover_cefr_level_files(RAW_CEFR_LEVEL_DIR)
 
     status = {
         "cefr_sp_present": len(cefr_sp_files) > 0,
@@ -45,6 +48,8 @@ def main() -> None:
         "cefrj_optional_c1c2_present": cefrj_optional["octanove_c1c2"].exists(),
         "ednoda_snapshot_present": len(ednoda_files) > 0,
         "ace_cefr_present": len(ace_cefr_files) > 0,
+        "cefr_level_present": len(cefr_level_files) > 0,
+        "cefr_level_file_count": len(cefr_level_files),
     }
 
     print("Preflight readiness report")
@@ -53,6 +58,7 @@ def main() -> None:
     print(f"- CEFR-J grammar present: {status['cefrj_grammar_present']} ({cefrj_required['grammar']})")
     print(f"- Ednoda snapshot present (optional): {status['ednoda_snapshot_present']}")
     print(f"- Ace-CEFR present: {status['ace_cefr_present']}")
+    print(f"- CEFR-level present (optional): {status['cefr_level_present']} ({status['cefr_level_file_count']} files found)")
 
     manifest_path = Path("data/processed/preflight_status.json")
     manifest_path.write_text(json.dumps(status, indent=2), encoding="utf-8")

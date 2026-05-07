@@ -20,9 +20,11 @@ from ednoda_capstone_data.preprocessing.sources import (
     RAW_CEFR_SP_DIR,
     RAW_EDNODA_DIR,
     RAW_ACE_CEFR_DIR,
+    RAW_CEFR_LEVEL_DIR,
     discover_cefr_sp_tabular_files,
     discover_ednoda_snapshot_files,
     discover_ace_cefr_files,
+    discover_cefr_level_files,
     optional_cefrj_paths,
     required_cefrj_paths,
 )
@@ -34,6 +36,7 @@ SCRIPTS = [
     "scripts/preprocessing/ingest_cefrj_grammar.py",
     "scripts/preprocessing/ingest_ednoda_snapshot.py",
     "scripts/preprocessing/ingest_ace_cefr.py",
+    "scripts/preprocessing/ingest_cefr_level.py",
     "scripts/preprocessing/merge_processed_tables.py",
     "scripts/preprocessing/validate_processed_tables.py",
 ]
@@ -72,6 +75,7 @@ def main() -> None:
             "cefrj_optional": {k: str(v) for k, v in optional_cefrj_paths(RAW_CEFRJ_DIR).items()},
             "ednoda_snapshot": [str(p) for p in discover_ednoda_snapshot_files(RAW_EDNODA_DIR)],
             "ace_cefr": [str(p) for p in discover_ace_cefr_files(RAW_ACE_CEFR_DIR)],
+            "cefr_level": [str(p) for p in discover_cefr_level_files(RAW_CEFR_LEVEL_DIR)],
         },
         "processed_files_written": [str(p) for p in sorted(processed.glob("*.parquet"))],
         "row_counts": {

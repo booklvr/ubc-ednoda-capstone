@@ -79,6 +79,12 @@ For the initial capstone handoff, the recommended working set is:
 - **ACE CEFR**
   - Paper site: https://arxiv.org/src/2506.14046v1/
   - Local placement: `data/raw/ace_cefr`
+- **CEFR Leveled A1-A2 Sentences (optional)**
+  - Source: https://www.kaggle.com/datasets/amontgomerie/cefr-levelled-english-texts
+  - License: CC0 Public Domain
+  - The source is modified to include only A1-A2 sentences.
+  - Local placement: `data/raw/cefr_level/`
+  - Required file: `cefr_leveled_A1_A2_sentence.csv`
 
 ## Quickstart
 
@@ -141,6 +147,7 @@ Successful build outputs:
 - CEFR-J: place required files under `data/raw/cefrj/`
 - Ednoda snapshot: optional CSV under `data/raw/ednoda_snapshot/`
 - ACE CEFR: place tabular source files under `data/raw/ace_cefr/`
+- CEFR Leveled A1-A2 Sentences: optional CSV under `data/raw/cefr_level/`
 
 This repository does not currently ship with those datasets included.
 
@@ -194,6 +201,7 @@ Note:
 - **Missing CEFR-J files**: ensure exact filenames under `data/raw/cefrj/`.
 - **No CEFR-SP rows**: verify tabular data exists under `data/raw/cefr_sp/` and includes sentence-like columns.
 - **No ACE-CEFR rows**: verify tabular data exists under `data/raw/ace_cefr/` and includes sentence-like columns.
+- **No CEFR-level rows**: verify `cefr_leveled_A1_A2_sentence.csv` exists under `data/raw/cefr_level/`.
 - **Invalid CEFR levels**: source values outside A1..C2 are rejected/flagged.
 - **Preflight shows missing data**: expected until raw datasets have been downloaded or exported into `data/raw/`.
 
