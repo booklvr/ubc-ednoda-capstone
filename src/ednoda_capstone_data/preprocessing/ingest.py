@@ -213,6 +213,56 @@ def ingest_ace_cefr(raw_dir: Path) -> pd.DataFrame:
         
     return ensure_columns(pd.DataFrame(rows), SENTENCES_COLUMNS)
 
+def ingest_cefr_level(raw_dir: Path) -> pd.DataFrame:
+    files = sorted(raw_dir.glob("*.csv")) if raw_dir.exists() else []
+    if not files:
+        print(f"[WARN] CEFR-level raw directory not found or empty: {raw_dir}")
+        return ensure_columns(pd.DataFrame(), SENTENCES_COLUMNS)
+    rows: list[dict] = []
+    ts = _utc_now()
+    for path in files:
+        df = pd.read_csv(path)
+        split = _infer_split(path.name)
+        for idx, record in df.iterrows():
+            text_raw = record.get("text")
+            text_norm = normalize_text(text_raw)
+            if not text_norm:
+                continue
+            cefr = normalize_cefr(record.get("label"))
+            rows.append(
+                {
+                    "record_id": f"cefr_level::{path.stem}::{idx}",
+                    "source_dataset": "cefr_level",
+                    "source_subdataset": path.name,
+                    "source_record_id": str(idx),
+                    "text": str(text_raw),
+                    "text_normalized": text_norm,
+                    "lang": "en",
+                    "granularity": "sentence",
+                    "cefr_level": cefr,
+                    "cefr_numeric": cefr_to_numeric(cefr),
+                    "difficulty_source": "gold",
+                    "topic_hint": pd.NA,
+                    "grammar_hint": pd.NA,
+                    "grade_hint": pd.NA,
+                    "region_hint": pd.NA,
+                    "node_type": pd.NA,
+                    "license_label": "CC0: Public Domain",
+                    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                    "is_publicly_redistributable": True,
+                    "split": split,
+                    "metadata_json": json.dumps(
+                        {
+                            "label_original": record.get("label_original"),
+                            "change_reason": record.get("change_reason"),
+                        }
+                    ),
+                    "created_at_utc": ts,
+                }
+            )
+    return ensure_columns(pd.DataFrame(rows), SENTENCES_COLUMNS)
+
+
 def _normalize_vocab_record(record: pd.Series, idx: int, list_name: str, ts: str) -> dict:
     cefr = normalize_cefr(record.get("cefr") or record.get("level"))
     headword = normalize_text(record.get("headword") or record.get("word"))
