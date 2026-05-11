@@ -13,11 +13,13 @@ dependencies = [
   "pyyaml",
   "requests",
   "python-dotenv",
+  "huggingface_hub",
+  "spacy",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest"]
-nlp = ["spacy", "textstat"]
+nlp = ["textstat"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

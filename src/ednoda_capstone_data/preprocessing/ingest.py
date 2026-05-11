@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
+import spacy
 
 from .io_utils import TABULAR_SUFFIXES, ensure_columns, read_tabular
 from .normalize import cefr_to_numeric, normalize_cefr, normalize_text
@@ -166,7 +167,6 @@ def ingest_cefr_sp(raw_dir: Path) -> pd.DataFrame:
     return ensure_columns(pd.DataFrame(rows), SENTENCES_COLUMNS)
 
 def ingest_ace_cefr(raw_dir: Path) -> pd.DataFrame:
-    """Ingests the Ace-CEFR dataset and standardizes it to SENTENCES_COLUMNS."""
     raw_csv = raw_dir / "ace_cefr_labeled.csv"
     if not raw_csv.exists():
         print(f"[WARN] Ace-CEFR raw file not found: {raw_csv}")
@@ -202,10 +202,9 @@ def ingest_ace_cefr(raw_dir: Path) -> pd.DataFrame:
                 "grade_hint": pd.NA,
                 "region_hint": pd.NA,
                 "node_type": pd.NA,
-                "license_label": "Unknown (verify arXiv)",
-                "license_url": pd.NA,
-                "is_publicly_redistributable": False,
-                "split": "train",
+                "license_label": "cc0-1.0",
+                "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+                "is_publicly_redistributable": True,
                 "metadata_json": json.dumps({"raw_label": cefr_numeric}),
                 "created_at_utc": ts,
             }
@@ -262,6 +261,69 @@ def ingest_cefr_level(raw_dir: Path) -> pd.DataFrame:
             )
     return ensure_columns(pd.DataFrame(rows), SENTENCES_COLUMNS)
 
+def ingest_icle(raw_dir: Path) -> pd.DataFrame:
+    from .sources import discover_icle_files
+    from .normalize import cefr_to_numeric, normalize_cefr
+    import re
+    
+    data_files = discover_icle_files(raw_dir)
+    if not data_files:
+        print(f"[WARN] ICLE raw directory empty or not found: {raw_dir}")
+        return ensure_columns(pd.DataFrame(), SENTENCES_COLUMNS)
+        
+    df_list = []
+    for path in data_files:
+        df_list.append(pd.read_json(path))
+        
+    df = pd.concat(df_list, ignore_index=True)
+
+    nlp = spacy.load("en_core_web_sm", disable=["ner", "tagger", "lemmatizer"])
+      
+    rows = []
+    ts = _utc_now()
+    for idx, row in df.iterrows():
+        text = str(row.get("text", row.get("document", "")))
+        if not text:
+            continue
+        
+        # remove title sentence
+        text = re.sub(r'^Title:.*?(?:\n\s*\n|\r\n\s*\r\n)', '', text, flags=re.IGNORECASE | re.DOTALL)
+
+        raw_cefr = row.get("cefr_level")
+        cefr = normalize_cefr(raw_cefr)
+        
+        # Split document into sentences
+        doc = nlp(text)
+        for sent_idx, sent in enumerate(doc.sents):
+            sent_text = sent.text.strip()
+            if not sent_text:
+                continue
+                
+            rows.append({
+                "record_id": f"icle::{row.get("title")}::sent_{sent_idx}",
+                "source_record_id": f"doc_{idx}",
+                "source_dataset": "icle500_en",
+                "source_subdataset": path.name,
+                "text": sent_text,
+                "text_normalized": normalize_text(sent_text),
+                "cefr_level": cefr,
+                "cefr_numeric": cefr_to_numeric(cefr),
+                "license_label": "cc0-1.0",
+                "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+                "lang": "en",
+                "granularity": "sentence",
+                "difficulty_source": "gold",
+                "topic_hint": pd.NA,
+                "grammar_hint": pd.NA,
+                "grade_hint": pd.NA,
+                "region_hint": pd.NA,
+                "node_type": pd.NA,
+                "is_publicly_redistributable": True,
+                "metadata_json": json.dumps({"raw_label": cefr, "doc_sent_idx": f"{row.get("title")}::sent_{sent_idx}"}),
+                "created_at_utc": ts,
+            })
+            
+    return ensure_columns(pd.DataFrame(rows), SENTENCES_COLUMNS)
 
 def _normalize_vocab_record(record: pd.Series, idx: int, list_name: str, ts: str) -> dict:
     cefr = normalize_cefr(record.get("cefr") or record.get("level"))

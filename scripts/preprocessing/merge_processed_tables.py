@@ -29,7 +29,7 @@ def main() -> None:
     processed = Path("data/processed")
     processed.mkdir(parents=True, exist_ok=True)
 
-    sentence_frames = [_read(interim / "cefr_sp_sentences.parquet"), _read(interim / "ednoda_sentences.parquet"),  _read(interim / "ace_cefr_sentences.parquet"), _read(interim / "cefr_level_sentences.parquet")]
+    sentence_frames = [_read(interim / "cefr_sp_sentences.parquet"), _read(interim / "ednoda_sentences.parquet"),  _read(interim / "ace_cefr_sentences.parquet"), _read(interim / "cefr_level_sentences.parquet"), _read(interim / "icle_sentences.parquet")]
     sentences = pd.concat([f for f in sentence_frames if not f.empty], ignore_index=True) if any(not f.empty for f in sentence_frames) else pd.DataFrame()
     ensure_columns(sentences, SENTENCES_COLUMNS).to_parquet(processed / "sentences.parquet", index=False)
 
@@ -89,7 +89,7 @@ def main() -> None:
                 "download_method": "manual_or_scripted",
                 "ingest_script": "scripts/preprocessing/ingest_ace_cefr.py",
                 "license_label": "CC0 1.0 Universal",
-                "license_url": pd.NA,
+                "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
                 "notes": "Learner-focused sentence corpus.",
                 "version_or_commit": "arXiv:2506.14046v1",
                 "last_verified_utc": now,
@@ -105,6 +105,20 @@ def main() -> None:
                 "license_label": "CC0: Public Domain",
                 "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
                 "notes": "A1/A2 labeled sentence corpus with original labels and change reasons.",
+                "version_or_commit": "unknown",
+                "last_verified_utc": now,
+                "included_in_v1": False,
+            },
+            {
+                "source_dataset": "icle500_en",
+                "source_name": "UniversalCEFR icle500_en",
+                "source_url": "https://huggingface.co/datasets/UniversalCEFR/icle500_en",
+                "local_raw_path": "data/raw/icle500_en",
+                "download_method": "scripted",
+                "ingest_script": "scripts/preprocessing/ingest_icle.py",
+                "license_label": "cc0-1.0 (verify)",
+                "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+                "notes": "International Corpus of Learner English. Part of UniversalCEFR.",
                 "version_or_commit": "unknown",
                 "last_verified_utc": now,
                 "included_in_v1": False,
@@ -158,6 +172,15 @@ def main() -> None:
                 "usage_notes": "Public domain — free to copy, modify, distribute and use for any purpose without restriction.",
                 "redistribution_notes": "No restrictions on redistribution.",
                 "verified_from": "Kaggle dataset page",
+                "last_verified_utc": now,
+            },
+            {
+                "source_dataset": "icle500_en",
+                "license_label": "CC0 1.0 Universal",
+                "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                "usage_notes": "Can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission.",
+                "redistribution_notes": "Can distribute under CC0 1.0 Universal license.",
+                "verified_from": "https://github.com/UniversalCEFR/universalcefr-data-directory",
                 "last_verified_utc": now,
             },
         ]
