@@ -41,7 +41,7 @@ def _get_pipeline():
     global _fill_mask
     if _fill_mask is None:
         print(f"Loading {MODEL_NAME}...")
-        _fill_mask = pipeline("fill-mask", model=MODEL_NAME)
+        _fill_mask = pipeline("fill-mask", model=MODEL_NAME, device="cuda")
     return _fill_mask
 
 

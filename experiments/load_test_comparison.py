@@ -15,6 +15,8 @@ Metrics collected per concurrency level:
     peak_memory_mb   — peak RSS memory of the process
     throughput_rps   — requests completed per second
     avg_cpu_pct      — average CPU utilisation
+    gpu_mem_mb       — peak GPU memory usage (if NVIDIA GPU available)
+    avg_gpu_pct      — average GPU utilisation % (if NVIDIA GPU available)
 
 Output:
     experiments/resource_comparison.png
@@ -22,7 +24,7 @@ Output:
 
 Usage:
     conda run -n ednoda python experiments/load_test_comparison.py
-    conda run -n ednoda python experiments/load_test_comparison.py --max-users 100
+    conda run -n ednoda python experiments/load_test_comparison.py --max-users 1000
 """
 
 import sys
@@ -38,6 +40,17 @@ import pandas as pd
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+
+# GPU monitoring (optional — degrades gracefully)
+try:
+    import pynvml
+    pynvml.nvmlInit()
+    _GPU_HANDLE = pynvml.nvmlDeviceGetHandleByIndex(0)
+    HAS_GPU = True
+    print(f"GPU detected: {pynvml.nvmlDeviceGetName(_GPU_HANDLE)}")
+except Exception:
+    HAS_GPU = False
+    _GPU_HANDLE = None
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts" / "modeling"))
@@ -91,12 +104,16 @@ class ResourceMonitor:
         self._thread = None
         self.mem_samples: list[float] = []
         self.cpu_samples: list[float] = []
+        self.gpu_mem_samples: list[float] = []
+        self.gpu_util_samples: list[float] = []
 
     def start(self):
         self._running = True
         self._proc.cpu_percent()
         self.mem_samples.clear()
         self.cpu_samples.clear()
+        self.gpu_mem_samples.clear()
+        self.gpu_util_samples.clear()
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
 
@@ -109,6 +126,14 @@ class ResourceMonitor:
         while self._running:
             self.mem_samples.append(self._proc.memory_info().rss / 1024 / 1024)
             self.cpu_samples.append(self._proc.cpu_percent())
+            if HAS_GPU:
+                try:
+                    mem_info = pynvml.nvmlDeviceGetMemoryInfo(_GPU_HANDLE)
+                    util = pynvml.nvmlDeviceGetUtilizationRates(_GPU_HANDLE)
+                    self.gpu_mem_samples.append(mem_info.used / 1024 / 1024)
+                    self.gpu_util_samples.append(util.gpu)
+                except Exception:
+                    pass
             time.sleep(self._interval)
 
     @property
@@ -118,6 +143,14 @@ class ResourceMonitor:
     @property
     def avg_cpu_pct(self) -> float:
         return statistics.mean(self.cpu_samples) if self.cpu_samples else 0.0
+
+    @property
+    def peak_gpu_mem_mb(self) -> float:
+        return max(self.gpu_mem_samples) if self.gpu_mem_samples else 0.0
+
+    @property
+    def avg_gpu_pct(self) -> float:
+        return statistics.mean(self.gpu_util_samples) if self.gpu_util_samples else 0.0
 
 
 # ---------------------------------------------------------------------------
@@ -132,7 +165,7 @@ def _get_bert_pipeline(label: str):
         from transformers import pipeline
         cfg = BERT_MODELS[label]
         print(f"  Loading {label} ({cfg['model_id']})...")
-        _bert_pipelines[label] = pipeline("fill-mask", model=cfg["model_id"])
+        _bert_pipelines[label] = pipeline("fill-mask", model=cfg["model_id"], device="cuda")
     return _bert_pipelines[label]
 
 
@@ -164,25 +197,58 @@ def _run_script(sentence: str) -> float:
 
 
 # ---------------------------------------------------------------------------
-# Warmup
+# Per-model warmup & cleanup  (ensures isolated memory measurement)
 # ---------------------------------------------------------------------------
 
-def warmup_all():
-    print("=== Warming up (excluded from timing) ===")
+def _warmup_common():
+    """Load shared dependencies (spaCy NLP) once — used by all approaches."""
+    from slot_filler import find_slots
+    find_slots(TEST_SENTENCES[0])          # triggers spaCy load
+    print("  spaCy NLP ready")
 
-    # BERT models
-    for label in BERT_MODELS:
-        _get_bert_pipeline(label)
-        runner = _make_bert_runner(label)
-        runner(TEST_SENTENCES[0])
-        print(f"  {label} ready")
 
-    # Script approach
+def _warmup_bert(label: str):
+    """Load and warmup a single BERT pipeline."""
+    _get_bert_pipeline(label)
+    runner = _make_bert_runner(label)
+    runner(TEST_SENTENCES[0])
+    print(f"  {label} ready")
+
+
+def _warmup_script():
+    """Load and warmup the MiniLM+CEFR-J approach."""
     from slot_filler import fill_slots, _load_vocab, _get_model
     _load_vocab()
     _get_model()
     fill_slots(TEST_SENTENCES[0], difficulty="A1", top_k=5)
-    print("  MiniLM+CEFR-J ready\n")
+    print("  MiniLM+CEFR-J ready")
+
+
+def _cleanup_bert(label: str):
+    """Unload a BERT pipeline and free GPU/CPU memory."""
+    import gc
+    import torch
+    if label in _bert_pipelines:
+        del _bert_pipelines[label]
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    print(f"  {label} unloaded, GPU cache cleared")
+
+
+def _cleanup_script():
+    """Unload MiniLM model and free GPU/CPU memory."""
+    import gc
+    import torch
+    import slot_filler as sf
+    if sf._model is not None:
+        del sf._model
+        sf._model = None
+    sf._embed_word.cache_clear()
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    print("  MiniLM+CEFR-J unloaded, GPU cache cleared")
 
 
 # ---------------------------------------------------------------------------
@@ -214,21 +280,32 @@ def run_load_test(
         avg_lat = statistics.mean(latencies)
         throughput = n_users / wall_elapsed
 
-        results.append({
+        row = {
             "approach": label,
             "n_users": n_users,
             "avg_latency_ms": round(avg_lat, 1),
             "peak_memory_mb": round(monitor.peak_memory_mb, 1),
             "throughput_rps": round(throughput, 2),
             "avg_cpu_pct": round(monitor.avg_cpu_pct, 1),
-        })
+        }
+        if HAS_GPU:
+            row["gpu_mem_mb"] = round(monitor.peak_gpu_mem_mb, 1)
+            row["avg_gpu_pct"] = round(monitor.avg_gpu_pct, 1)
+        results.append(row)
 
+        gpu_str = ""
+        if HAS_GPU:
+            gpu_str = (
+                f" | gpu_mem={monitor.peak_gpu_mem_mb:>7.1f}MB"
+                f" | gpu={monitor.avg_gpu_pct:>5.1f}%"
+            )
         print(
-            f"  [{label:<16}] users={n_users:>3} | "
+            f"  [{label:<16}] users={n_users:>4} | "
             f"latency={avg_lat:>7.1f}ms | "
             f"mem={monitor.peak_memory_mb:>6.1f}MB | "
             f"rps={throughput:>6.2f} | "
             f"cpu={monitor.avg_cpu_pct:>5.1f}%"
+            f"{gpu_str}"
         )
 
     return results
@@ -255,18 +332,32 @@ MARKERS = {
 def plot_results(df: pd.DataFrame, output_path: Path):
     approaches = df["approach"].unique()
 
-    fig, axes = plt.subplots(2, 2, figsize=(13, 9))
-    fig.suptitle(
-        "Slot Filling Scalability: BERT Variants vs MiniLM+CEFR-J",
-        fontsize=14, fontweight="bold", y=1.01,
-    )
-
-    panels = [
-        ("avg_latency_ms",  "Avg Latency (ms)",      axes[0, 0]),
-        ("peak_memory_mb",  "Peak Memory (MB)",       axes[0, 1]),
-        ("throughput_rps",  "Throughput (req/s)",     axes[1, 0]),
-        ("avg_cpu_pct",     "Avg CPU Usage (%)",      axes[1, 1]),
-    ]
+    if HAS_GPU and "gpu_mem_mb" in df.columns:
+        fig, axes = plt.subplots(3, 2, figsize=(13, 14))
+        fig.suptitle(
+            "Slot Filling Scalability: BERT Variants vs MiniLM+CEFR-J",
+            fontsize=14, fontweight="bold", y=1.01,
+        )
+        panels = [
+            ("avg_latency_ms",  "Avg Latency (ms)",      axes[0, 0]),
+            ("peak_memory_mb",  "Peak Memory (MB)",       axes[0, 1]),
+            ("throughput_rps",  "Throughput (req/s)",     axes[1, 0]),
+            ("avg_cpu_pct",     "Avg CPU Usage (%)",      axes[1, 1]),
+            ("gpu_mem_mb",      "Peak GPU Memory (MB)",   axes[2, 0]),
+            ("avg_gpu_pct",     "Avg GPU Usage (%)",      axes[2, 1]),
+        ]
+    else:
+        fig, axes = plt.subplots(2, 2, figsize=(13, 9))
+        fig.suptitle(
+            "Slot Filling Scalability: BERT Variants vs MiniLM+CEFR-J",
+            fontsize=14, fontweight="bold", y=1.01,
+        )
+        panels = [
+            ("avg_latency_ms",  "Avg Latency (ms)",      axes[0, 0]),
+            ("peak_memory_mb",  "Peak Memory (MB)",       axes[0, 1]),
+            ("throughput_rps",  "Throughput (req/s)",     axes[1, 0]),
+            ("avg_cpu_pct",     "Avg CPU Usage (%)",      axes[1, 1]),
+        ]
 
     for col, ylabel, ax in panels:
         for approach in approaches:
@@ -292,32 +383,95 @@ def plot_results(df: pd.DataFrame, output_path: Path):
 
 
 # ---------------------------------------------------------------------------
-# Main
+# Worker — runs a single model in an isolated subprocess
+# ---------------------------------------------------------------------------
+
+def _worker(model_label: str, levels: list[int], output_csv: str):
+    """Load one model, run its load test, write results CSV, then exit."""
+    print(f"\n=== [{model_label}] Warming up ===")
+    _warmup_common()
+
+    if model_label in BERT_MODELS:
+        _warmup_bert(model_label)
+        runner = _make_bert_runner(model_label)
+    else:
+        _warmup_script()
+        runner = _run_script
+
+    print(f"\n=== [{model_label}] Running load test ===")
+    rows = run_load_test(runner, model_label, levels)
+
+    df = pd.DataFrame(rows)
+    df.to_csv(output_csv, index=False)
+    print(f"  Results written to {output_csv}")
+
+
+# ---------------------------------------------------------------------------
+# Orchestrator — spawns one subprocess per model for memory isolation
 # ---------------------------------------------------------------------------
 
 def main(max_users: int):
-    all_levels = [1, 2, 4, 8, 16, 32, 64, 100]
+    import subprocess
+    import tempfile
+    import os
+
+    all_levels = [1, 2, 4, 8, 16, 32, 64, 100, 200, 500]
     levels = [u for u in all_levels if u <= max_users]
+    levels_str = ",".join(map(str, levels))
 
-    warmup_all()
+    models = list(BERT_MODELS.keys()) + ["MiniLM+CEFR-J"]
+    script_path = str(Path(__file__).resolve())
 
-    # Pre-build runners after warmup (pipelines are loaded)
-    approaches = {
-        "RoBERTa":       _make_bert_runner("RoBERTa"),
-        "DistilBERT":    _make_bert_runner("DistilBERT"),
-        "TinyBERT":      _make_bert_runner("TinyBERT"),
-        "MiniLM+CEFR-J": _run_script,
-    }
+    print("=" * 65)
+    print("  Slot Filling Scalability Load Test  (subprocess isolation)")
+    print("=" * 65)
+    print(f"  Models : {', '.join(models)}")
+    print(f"  Levels : {levels}")
+    print(f"  GPU    : {'yes' if HAS_GPU else 'no'}")
+    print("=" * 65)
 
-    print("=== Running load tests ===")
-    all_rows = []
-    for label, fn in approaches.items():
-        all_rows += run_load_test(fn, label, levels)
-        print()
+    all_dfs: list[pd.DataFrame] = []
 
-    df = pd.DataFrame(all_rows)
+    for model in models:
+        # Create a temp file for this model's results
+        tmp_fd, tmp_path = tempfile.mkstemp(suffix=".csv", prefix=f"lt_{model}_")
+        os.close(tmp_fd)
+
+        cmd = [
+            sys.executable, script_path,
+            "--_worker", model,
+            "--_levels", levels_str,
+            "--_output", tmp_path,
+        ]
+
+        print(f"\n{'─' * 65}")
+        print(f"  Launching subprocess for: {model}")
+        print(f"{'─' * 65}")
+
+        result = subprocess.run(cmd)
+
+        if result.returncode != 0:
+            print(f"  ERROR: {model} subprocess exited with code {result.returncode}")
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
+            continue
+
+        try:
+            df = pd.read_csv(tmp_path)
+            all_dfs.append(df)
+        except Exception as e:
+            print(f"  ERROR reading results for {model}: {e}")
+        finally:
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
+
+    if not all_dfs:
+        print("No results collected. Exiting.")
+        return
+
+    df = pd.concat(all_dfs, ignore_index=True)
     df.to_csv(OUTPUT_CSV, index=False)
-    print(f"Raw data saved: {OUTPUT_CSV}")
+    print(f"\nRaw data saved: {OUTPUT_CSV}")
 
     print("\n=== Summary ===")
     print(df.to_string(index=False))
@@ -325,13 +479,29 @@ def main(max_users: int):
     plot_results(df, OUTPUT_PNG)
 
 
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="Load test: BERT variants vs MiniLM+CEFR-J scalability"
     )
     parser.add_argument(
-        "--max-users", type=int, default=100,
-        help="Maximum concurrent users to simulate (default: 100)",
+        "--max-users", type=int, default=1000,
+        help="Maximum concurrent users to simulate (default: 1000)",
     )
+    # Internal arguments used by subprocess workers (not user-facing)
+    parser.add_argument("--_worker", type=str, default=None, help=argparse.SUPPRESS)
+    parser.add_argument("--_levels", type=str, default=None, help=argparse.SUPPRESS)
+    parser.add_argument("--_output", type=str, default=None, help=argparse.SUPPRESS)
+
     args = parser.parse_args()
-    main(max_users=args.max_users)
+
+    if args._worker:
+        # Worker mode: run a single model and write results
+        worker_levels = list(map(int, args._levels.split(",")))
+        _worker(args._worker, worker_levels, args._output)
+    else:
+        # Orchestrator mode: spawn subprocesses for each model
+        main(max_users=args.max_users)
