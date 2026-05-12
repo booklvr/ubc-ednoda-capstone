@@ -9,11 +9,12 @@ from pathlib import Path
 
 import pandas as pd
 import spacy
+import re
 
 from .io_utils import TABULAR_SUFFIXES, ensure_columns, read_tabular
 from .normalize import cefr_to_numeric, normalize_cefr, normalize_text
 from .schemas import GRAMMAR_REFERENCE_COLUMNS, SENTENCES_COLUMNS, VOCABULARY_REFERENCE_COLUMNS
-from .sources import CEFRJ_C1C2_FILE, CEFRJ_GRAMMAR_FILE, CEFRJ_VOCAB_FILE
+from .sources import CEFRJ_C1C2_FILE, CEFRJ_GRAMMAR_FILE, CEFRJ_VOCAB_FILE, icle_discover_files
 
 TEXT_COLUMN_CANDIDATES = ["sentence", "text", "content", "example", "utterance"]
 CEFR_COLUMN_CANDIDATES = ["cefr", "level", "difficulty", "cefr_level"]
@@ -261,11 +262,7 @@ def ingest_cefr_level(raw_dir: Path) -> pd.DataFrame:
             )
     return ensure_columns(pd.DataFrame(rows), SENTENCES_COLUMNS)
 
-def ingest_icle(raw_dir: Path) -> pd.DataFrame:
-    from .sources import discover_icle_files
-    from .normalize import cefr_to_numeric, normalize_cefr
-    import re
-    
+def ingest_icle(raw_dir: Path) -> pd.DataFrame:    
     data_files = discover_icle_files(raw_dir)
     if not data_files:
         print(f"[WARN] ICLE raw directory empty or not found: {raw_dir}")
@@ -279,7 +276,7 @@ def ingest_icle(raw_dir: Path) -> pd.DataFrame:
 
     nlp = spacy.load("en_core_web_sm", disable=["ner", "tagger", "lemmatizer"])
       
-    rows = []
+    rows: list[dict] = []
     ts = _utc_now()
     for idx, row in df.iterrows():
         text = str(row.get("text", row.get("document", "")))
