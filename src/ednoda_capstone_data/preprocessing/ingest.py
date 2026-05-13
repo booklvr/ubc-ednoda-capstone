@@ -14,7 +14,7 @@ import re
 from .io_utils import TABULAR_SUFFIXES, ensure_columns, read_tabular
 from .normalize import cefr_to_numeric, normalize_cefr, normalize_text
 from .schemas import GRAMMAR_REFERENCE_COLUMNS, SENTENCES_COLUMNS, VOCABULARY_REFERENCE_COLUMNS
-from .sources import CEFRJ_C1C2_FILE, CEFRJ_GRAMMAR_FILE, CEFRJ_VOCAB_FILE, icle_discover_files
+from .sources import CEFRJ_C1C2_FILE, CEFRJ_GRAMMAR_FILE, CEFRJ_VOCAB_FILE, discover_icle_files
 
 TEXT_COLUMN_CANDIDATES = ["sentence", "text", "content", "example", "utterance"]
 CEFR_COLUMN_CANDIDATES = ["cefr", "level", "difficulty", "cefr_level"]
