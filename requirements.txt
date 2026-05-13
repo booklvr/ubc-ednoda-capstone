@@ -4,3 +4,5 @@ pyyaml
 requests
 python-dotenv
 pytest
+huggingface_hub
+spacy
