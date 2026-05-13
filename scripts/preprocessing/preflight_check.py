@@ -17,9 +17,11 @@ from ednoda_capstone_data.preprocessing.sources import (
     RAW_EDNODA_DIR,
     RAW_ACE_CEFR_DIR,
     RAW_CEFR_LEVEL_DIR,
+    RAW_ICLE_DIR,
     discover_cefr_sp_tabular_files,
     discover_ednoda_snapshot_files,
     discover_cefr_level_files,
+    discover_icle_files,
     optional_cefrj_paths,
     required_cefrj_paths,
 )
@@ -39,6 +41,7 @@ def main() -> None:
     ednoda_files = discover_ednoda_snapshot_files(RAW_EDNODA_DIR)
     ace_cefr_files = discover_cefr_sp_tabular_files(RAW_ACE_CEFR_DIR)
     cefr_level_files = discover_cefr_level_files(RAW_CEFR_LEVEL_DIR)
+    icle_files = discover_icle_files(RAW_ICLE_DIR)
 
     status = {
         "cefr_sp_present": len(cefr_sp_files) > 0,
@@ -50,6 +53,8 @@ def main() -> None:
         "ace_cefr_present": len(ace_cefr_files) > 0,
         "cefr_level_present": len(cefr_level_files) > 0,
         "cefr_level_file_count": len(cefr_level_files),
+        "icle_present": len(icle_files) > 0,
+        "icle_file_count": len(icle_files),
     }
 
     print("Preflight readiness report")
@@ -59,6 +64,7 @@ def main() -> None:
     print(f"- Ednoda snapshot present (optional): {status['ednoda_snapshot_present']}")
     print(f"- Ace-CEFR present: {status['ace_cefr_present']}")
     print(f"- CEFR-level present (optional): {status['cefr_level_present']} ({status['cefr_level_file_count']} files found)")
+    print(f"- ICLE present (optional): {status['icle_present']} ({status['icle_file_count']} files found)")
 
     manifest_path = Path("data/processed/preflight_status.json")
     manifest_path.write_text(json.dumps(status, indent=2), encoding="utf-8")

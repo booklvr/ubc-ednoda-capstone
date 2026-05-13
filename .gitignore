@@ -12,3 +12,4 @@ reports/validation_report.json
 build
 notebooks/
 .DS_Store
+.ipynb_checkpoints/

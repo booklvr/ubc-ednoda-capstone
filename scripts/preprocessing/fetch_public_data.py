@@ -45,7 +45,12 @@ def _download_and_extract_subdir(url: str, subdir: str, output_dir: Path) -> Non
                 with archive.open(member) as source, destination.open("wb") as target:
                     target.write(source.read())
 
-
+def _download_hf_data(repo_id: str, output_dir: Path) -> None:
+    from huggingface_hub import snapshot_download
+    print(f"  downloading Hugging Face dataset: {repo_id}")
+    snapshot_download(repo_id=repo_id, repo_type="dataset", local_dir=output_dir)
+    print(f"  saved to: {output_dir}")
+    
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Fetch public Ednoda capstone datasets that have stable scripted download paths."
@@ -79,6 +84,10 @@ def main() -> None:
 
         if spec.mode != "scripted":
             print("  action: manual acquisition required")
+            continue
+
+        if spec.hf_repo_id:
+            _download_hf_data(spec.hf_repo_id, Path(spec.target_dir))
             continue
 
         if spec.archive_url and spec.extract_subdir:
