@@ -20,6 +20,7 @@ class DatasetSpec:
     files: tuple[DownloadFile, ...] = ()
     archive_url: str | None = None
     extract_subdir: str | None = None
+    hf_repo_id: str | None = None
     notes: str = ""
 
 
@@ -67,6 +68,14 @@ DATASET_SPECS: dict[str, DatasetSpec] = {
             )
         ]
     ),
+    "icle500_en": DatasetSpec(
+        key="icle500_en",
+        title="UniversalCEFR icle500_en",
+        mode="scripted",
+        target_dir="data/raw/icle500_en",
+        notes="International Corpus of Learner English (ICLE) subset from UniversalCEFR.",
+        hf_repo_id="UniversalCEFR/icle500_en"
+    ),
     "ud-english-esl": DatasetSpec(
         key="ud-english-esl",
         title="UD English-ESL",
@@ -110,8 +119,8 @@ DATASET_SPECS: dict[str, DatasetSpec] = {
 
 
 ALIASES: dict[str, tuple[str, ...]] = {
-    "core": ("cefr-sp", "cefr-j", "ud-english-esl", "ace-cefr"),
-    "all-scripted": ("cefr-sp", "cefr-j", "ud-english-esl", "ace-cefr"),
+    "core": ("cefr-sp", "cefr-j", "ud-english-esl", "ace-cefr", "icle500_en"),
+    "all-scripted": ("cefr-sp", "cefr-j", "ud-english-esl", "ace-cefr", "icle500_en"),
 }
 
 

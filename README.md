@@ -98,7 +98,7 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python -m pytest -q
-python scripts/preprocessing/fetch_public_data.py cefr-sp cefr-j ace-cefr
+python scripts/preprocessing/fetch_public_data.py cefr-sp cefr-j ace-cefr icle500_en
 python scripts/preprocessing/preflight_check.py
 python scripts/preprocessing/build_all.py
 ```
@@ -148,6 +148,7 @@ Successful build outputs:
 - Ednoda snapshot: optional CSV under `data/raw/ednoda_snapshot/`
 - ACE CEFR: place tabular source files under `data/raw/ace_cefr/`
 - CEFR Leveled A1-A2 Sentences: optional CSV under `data/raw/cefr_level/`
+- ICLE essays: place json file under `data/raw/icle500_en/`
 
 This repository does not currently ship with those datasets included.
 
@@ -155,7 +156,7 @@ This repository does not currently ship with those datasets included.
 
 - Preflight check: `python scripts/preprocessing/preflight_check.py`
 - Tests: `python -m pytest -q`
-- Fetch recommended day-one datasets: `python scripts/preprocessing/fetch_public_data.py cefr-sp cefr-j ace-cefr`
+- Fetch recommended day-one datasets: `python scripts/preprocessing/fetch_public_data.py cefr-sp cefr-j ace-cefr icle500_en`
 - List available dataset keys: `python scripts/preprocessing/fetch_public_data.py --list`
 - Full build: `python scripts/preprocessing/build_all.py`
 - Day-1 data summary: `python scripts/preprocessing/describe_processed_data.py`
@@ -202,6 +203,7 @@ Note:
 - **No CEFR-SP rows**: verify tabular data exists under `data/raw/cefr_sp/` and includes sentence-like columns.
 - **No ACE-CEFR rows**: verify tabular data exists under `data/raw/ace_cefr/` and includes sentence-like columns.
 - **No CEFR-level rows**: verify `cefr_leveled_A1_A2_sentence.csv` exists under `data/raw/cefr_level/`.
+- **No ICLE rows**: verify json data exists under `data/raw/ice500_en/`
 - **Invalid CEFR levels**: source values outside A1..C2 are rejected/flagged.
 - **Preflight shows missing data**: expected until raw datasets have been downloaded or exported into `data/raw/`.
 
