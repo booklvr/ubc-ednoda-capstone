@@ -1,5 +1,4 @@
 """Source-specific ingestion logic."""
-
 from __future__ import annotations
 
 import json
@@ -297,7 +296,7 @@ def ingest_icle(raw_dir: Path) -> pd.DataFrame:
                 continue
                 
             rows.append({
-                "record_id": f"icle::{row.get("title")}::sent_{sent_idx}",
+                "record_id": f"icle::{row.get('title')}::sent_{sent_idx}",
                 "source_record_id": f"doc_{idx}",
                 "source_dataset": "icle500_en",
                 "source_subdataset": path.name,
@@ -316,7 +315,7 @@ def ingest_icle(raw_dir: Path) -> pd.DataFrame:
                 "region_hint": pd.NA,
                 "node_type": pd.NA,
                 "is_publicly_redistributable": True,
-                "metadata_json": json.dumps({"raw_label": cefr, "doc_sent_idx": f"{row.get("title")}::sent_{sent_idx}"}),
+                "metadata_json": json.dumps({"raw_label": cefr, "doc_sent_idx": f"{row.get('title')}::sent_{sent_idx}"}),
                 "created_at_utc": ts,
             })
             

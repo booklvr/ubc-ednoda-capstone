@@ -22,7 +22,7 @@ import pandas as pd
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(Path(__file__).parent))
 
-from grammar_template import nlp, matcher
+from grammar_template import nlp, matcher  # noqa: E402
 
 DEFAULT_PARQUET = REPO_ROOT / "data" / "interim" / "ednoda_sentences.parquet"
 

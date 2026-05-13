@@ -11,3 +11,6 @@ reports/validation_report.json
 .env
 build
 notebooks/
+.DS_Store
+.ipynb_checkpoints/
+notebooks/
