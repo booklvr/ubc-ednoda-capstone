@@ -1,5 +1,4 @@
 """Source-specific ingestion logic."""
-
 from __future__ import annotations
 
 import json
@@ -14,7 +13,7 @@ import re
 from .io_utils import TABULAR_SUFFIXES, ensure_columns, read_tabular
 from .normalize import cefr_to_numeric, normalize_cefr, normalize_text
 from .schemas import GRAMMAR_REFERENCE_COLUMNS, SENTENCES_COLUMNS, VOCABULARY_REFERENCE_COLUMNS
-from .sources import CEFRJ_C1C2_FILE, CEFRJ_GRAMMAR_FILE, CEFRJ_VOCAB_FILE, icle_discover_files
+from .sources import CEFRJ_C1C2_FILE, CEFRJ_GRAMMAR_FILE, CEFRJ_VOCAB_FILE, discover_icle_files
 
 TEXT_COLUMN_CANDIDATES = ["sentence", "text", "content", "example", "utterance"]
 CEFR_COLUMN_CANDIDATES = ["cefr", "level", "difficulty", "cefr_level"]
@@ -297,7 +296,7 @@ def ingest_icle(raw_dir: Path) -> pd.DataFrame:
                 continue
                 
             rows.append({
-                "record_id": f"icle::{row.get("title")}::sent_{sent_idx}",
+                "record_id": f"icle::{row.get('title')}::sent_{sent_idx}",
                 "source_record_id": f"doc_{idx}",
                 "source_dataset": "icle500_en",
                 "source_subdataset": path.name,
@@ -316,7 +315,7 @@ def ingest_icle(raw_dir: Path) -> pd.DataFrame:
                 "region_hint": pd.NA,
                 "node_type": pd.NA,
                 "is_publicly_redistributable": True,
-                "metadata_json": json.dumps({"raw_label": cefr, "doc_sent_idx": f"{row.get("title")}::sent_{sent_idx}"}),
+                "metadata_json": json.dumps({"raw_label": cefr, "doc_sent_idx": f"{row.get('title')}::sent_{sent_idx}"}),
                 "created_at_utc": ts,
             })
             

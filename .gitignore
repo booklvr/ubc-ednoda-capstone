@@ -13,3 +13,4 @@ build
 notebooks/
 .DS_Store
 .ipynb_checkpoints/
+notebooks/
