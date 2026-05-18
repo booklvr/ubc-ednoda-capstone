@@ -38,7 +38,7 @@ scripts/
   ├── preprocessing/              # Data download, ingestion, merge, validate, describe
   │   ├── build_all.py
   │   ├── fetch_public_data.py
-  │   ├── preflight_check.py
+  │   ├── check_pdf_pipeline.py
   │   ├── ingest_*.py
   │   ├── merge_processed_tables.py
   │   ├── validate_processed_tables.py
@@ -99,7 +99,7 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python -m pytest -q
 python scripts/preprocessing/fetch_public_data.py cefr-sp cefr-j ace-cefr icle500_en
-python scripts/preprocessing/preflight_check.py
+python scripts/preprocessing/check_pdf_pipeline.py
 python scripts/preprocessing/build_all.py
 ```
 
@@ -114,7 +114,7 @@ At this point:
 ```bash
 python -m pip install --no-build-isolation -e .[dev]
 python -m pytest -q
-python scripts/preprocessing/preflight_check.py
+python scripts/preprocessing/check_pdf_pipeline.py
 ```
 
 If editable install fails in a constrained environment, use the standard `requirements.txt` flow above.
@@ -154,7 +154,7 @@ This repository does not currently ship with those datasets included.
 
 ## Operations
 
-- Preflight check: `python scripts/preprocessing/preflight_check.py`
+- PDF pipeline check: `python scripts/preprocessing/check_pdf_pipeline.py`
 - Tests: `python -m pytest -q`
 - Fetch recommended day-one datasets: `python scripts/preprocessing/fetch_public_data.py cefr-sp cefr-j ace-cefr icle500_en`
 - List available dataset keys: `python scripts/preprocessing/fetch_public_data.py --list`
@@ -167,7 +167,7 @@ This repository does not currently ship with those datasets included.
 2. Install dependencies.
 3. Run `python -m pytest -q`.
 4. Run `python scripts/preprocessing/fetch_public_data.py cefr-sp cefr-j ace-cefr`.
-5. Run `python scripts/preprocessing/preflight_check.py`.
+5. Run `python scripts/preprocessing/check_pdf_pipeline.py`.
 6. Run `python scripts/preprocessing/build_all.py`.
 7. Run `python scripts/preprocessing/describe_processed_data.py`.
 8. Inspect `data/processed/day1_summary.md`, `data/processed/validation_summary.json`, and `data/processed/build_manifest.json`.
@@ -175,7 +175,7 @@ This repository does not currently ship with those datasets included.
 ## What success looks like
 
 - `python -m pytest -q` passes.
-- `scripts/preprocessing/preflight_check.py` shows required CEFR-SP + CEFR-J files present once data is added.
+- `scripts/preprocessing/check_pdf_pipeline.py` shows required CEFR-SP + CEFR-J files present once data is added.
 - `scripts/preprocessing/build_all.py` completes and writes:
   - processed parquet tables
   - `data/processed/validation_summary.json`
