@@ -7,12 +7,21 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
-import spacy
 import re
+
+try:
+    import spacy
+except ImportError:
+    spacy = None  # type: ignore[assignment]
+
+try:
+    import fitz
+except ImportError:
+    fitz = None  # type: ignore[assignment]
 
 from .io_utils import TABULAR_SUFFIXES, ensure_columns, read_tabular
 from .normalize import cefr_to_numeric, normalize_cefr, normalize_text
-from .schemas import GRAMMAR_REFERENCE_COLUMNS, SENTENCES_COLUMNS, VOCABULARY_REFERENCE_COLUMNS
+from .schemas import GRAMMAR_REFERENCE_COLUMNS, SENTENCES_COLUMNS, TextbookMetadata, VOCABULARY_REFERENCE_COLUMNS
 from .sources import CEFRJ_C1C2_FILE, CEFRJ_GRAMMAR_FILE, CEFRJ_VOCAB_FILE, discover_icle_files
 
 TEXT_COLUMN_CANDIDATES = ["sentence", "text", "content", "example", "utterance"]
@@ -273,6 +282,9 @@ def ingest_icle(raw_dir: Path) -> pd.DataFrame:
         
     df = pd.concat(df_list, ignore_index=True)
 
+    if spacy is None:
+        print("[WARN] ingest_icle: spacy not installed — pip install spacy")
+        return ensure_columns(pd.DataFrame(), SENTENCES_COLUMNS)
     nlp = spacy.load("en_core_web_sm", disable=["ner", "tagger", "lemmatizer"])
       
     rows: list[dict] = []
@@ -577,3 +589,369 @@ def ingest_ednoda_snapshot(snapshot_dir: Path) -> pd.DataFrame:
             }
         )
     return ensure_columns(pd.DataFrame(rows), SENTENCES_COLUMNS)
+
+
+class PDFTextExtractor:
+    """Extracts raw text from a textbook PDF using PyMuPDF.
+
+    publisher_config is a plain dict with at minimum a 'front_matter_pages'
+    key whose value is a 1-indexed (start, end) inclusive tuple.
+    """
+
+    def __init__(self, pdf_path: str, publisher_config: dict) -> None:
+        """Open the PDF document and store the publisher configuration."""
+        self._pdf_path = pdf_path
+        self._publisher_config = publisher_config
+        self._doc = None
+        if fitz is None:
+            print("[WARN] PDFTextExtractor: PyMuPDF is not installed — pip install pymupdf")
+            return
+        try:
+            self._doc = fitz.open(pdf_path)
+        except Exception as exc:
+            print(f"[WARN] PDFTextExtractor: could not open {pdf_path} — {exc}")
+
+    def extract_front_matter(self) -> str:
+        """Return concatenated text from the publisher-defined front-matter page range.
+
+        Page numbers in publisher_config are 1-indexed and the range is inclusive.
+        Falls back to OCR via pytesseract if the extracted text has fewer than 50 words.
+        Returns an empty string if the document could not be opened.
+        """
+        if self._doc is None:
+            return ""
+        start, end = self._publisher_config.get("front_matter_pages", (1, 30))
+        parts: list[str] = []
+        for page_idx in range(max(0, start - 1), min(end, len(self._doc))):
+            try:
+                parts.append(self._doc[page_idx].get_text())
+            except Exception as exc:
+                print(f"[WARN] PDFTextExtractor: error reading page {page_idx + 1} of {self._pdf_path} — {exc}")
+        text = "\n".join(parts)
+        if self._text_is_usable(text):
+            return text
+        return self._ocr_front_matter(start, end)
+
+    @staticmethod
+    def _text_is_usable(text: str) -> bool:
+        """Return True when the text contains more than 50 whitespace-delimited words."""
+        return len(text.split()) > 50
+
+    def _ocr_front_matter(self, start: int, end: int) -> str:
+        """Attempt pytesseract OCR on the front-matter page range.
+
+        Returns OCR text, or an empty string if pytesseract is not installed or
+        every page fails. Never raises.
+        """
+        print(f"[WARN] PDFTextExtractor: text not usable — attempting OCR fallback for {self._pdf_path}")
+        try:
+            import pytesseract as _pytesseract
+            from PIL import Image as _PIL_Image
+        except ImportError:
+            print("[WARN] PDFTextExtractor: pytesseract not installed — returning empty string (brew install tesseract && pip install pytesseract)")
+            return ""
+        lang = self._publisher_config.get("lang", "eng")
+        parts: list[str] = []
+        for page_idx in range(max(0, start - 1), min(end, len(self._doc))):
+            try:
+                pix = self._doc[page_idx].get_pixmap(matrix=fitz.Matrix(2, 2))
+                img = _PIL_Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
+                parts.append(_pytesseract.image_to_string(img, lang=lang))
+            except Exception as exc:
+                print(f"[WARN] PDFTextExtractor: OCR failed on page {page_idx + 1} of {self._pdf_path} — {exc}")
+        return "\n".join(parts)
+
+    def extract_toc(self) -> list[dict]:
+        """Return level-1 TOC entries from the PDF's embedded outline.
+
+        Uses fitz doc.get_toc() which returns [[level, title, page], ...].
+        Only level-1 entries (top-level chapters) are included; sub-sections
+        are ignored.  Returns an empty list when the PDF has no outline or
+        the document could not be opened.
+        """
+        if self._doc is None:
+            return []
+        try:
+            toc = self._doc.get_toc()
+        except Exception as exc:
+            print(f"[WARN] PDFTextExtractor: get_toc() failed for {self._pdf_path} — {exc}")
+            return []
+        result: list[dict] = []
+        for i, (level, title, page) in enumerate(entry for entry in toc if entry[0] == 1):
+            result.append({"unit_number": i + 1, "title": title, "starting_page": page})
+        return result
+
+    def extract_full_text(self) -> str:
+        """Return concatenated text from every page of the PDF.
+
+        Returns an empty string if the document could not be opened.
+        """
+        if self._doc is None:
+            return ""
+        parts: list[str] = []
+        for page_idx in range(len(self._doc)):
+            try:
+                parts.append(self._doc[page_idx].get_text())
+            except Exception as exc:
+                print(f"[WARN] PDFTextExtractor: error reading page {page_idx + 1} of {self._pdf_path} — {exc}")
+        return "\n".join(parts)
+
+
+class PDFImageExtractor:
+    """Renders and saves the textbook cover image (page 1) at 2× zoom.
+
+    output_dir must be the covers directory (e.g. 'assets/covers').  Stored paths
+    are always relative to comply with the project convention.
+    """
+
+    def __init__(self, pdf_path: str, textbook_id: str, output_dir: str) -> None:
+        """Open the PDF document and configure the output destination."""
+        self._pdf_path = pdf_path
+        self._textbook_id = textbook_id
+        self._output_dir = Path(output_dir)
+        self._doc = None
+        if fitz is None:
+            print("[WARN] PDFImageExtractor: PyMuPDF is not installed — pip install pymupdf")
+            return
+        try:
+            self._doc = fitz.open(pdf_path)
+        except Exception as exc:
+            print(f"[WARN] PDFImageExtractor: could not open {pdf_path} — {exc}")
+
+    def extract_cover(self) -> str | None:
+        """Render page 1 at 2× zoom, save as JPEG, and return the relative path.
+
+        Returns None on any failure without raising.
+        """
+        if self._doc is None:
+            return None
+        try:
+            self._output_dir.mkdir(parents=True, exist_ok=True)
+            cover_path = self._output_dir / f"{self._textbook_id}.jpg"
+            mat = fitz.Matrix(2, 2)
+            pix = self._doc[0].get_pixmap(matrix=mat)
+            pix.save(str(cover_path))
+            if cover_path.is_absolute():
+                try:
+                    return str(cover_path.relative_to(Path.cwd()))
+                except ValueError:
+                    return str(cover_path)
+            return str(cover_path)
+        except Exception as exc:
+            print(f"[WARN] PDFImageExtractor: cover extraction failed for {self._pdf_path} — {exc}")
+            return None
+
+
+# ---------------------------------------------------------------------------
+# LLM helpers
+# ---------------------------------------------------------------------------
+
+_STOPWORDS = frozenset({
+    "a", "an", "the", "of", "in", "on", "at", "by", "for", "to",
+    "and", "or", "but", "is", "are", "was", "were", "it", "its",
+    "this", "that", "these", "those", "with", "from",
+})
+
+_LLM_MODEL = "qwen3:8b"
+
+
+class MetadataExtractor:
+    """Extracts bibliographic metadata and unit list from textbook front matter via LLM (LLM Call 1).
+
+    The LLM is given only the front-matter text (≤ 20 pages) to keep the
+    context window small.  Parsed unit information is stored in
+    ``last_parsed_units`` for the orchestrator to use when building page ranges.
+    """
+
+    _SYSTEM_PROMPT = (
+        "You are a bibliographic metadata extractor for textbooks. "
+        "Your only task is to find and return specific fields from the text provided.\n\n"
+        "Return ONLY a raw JSON object with exactly these fields:\n"
+        '{\n'
+        '  "title": ..., "grade_hint": ..., "country": ..., "author": ...,\n'
+        '  "publisher": ..., "isbn": ..., "publication_year": ...,\n'
+        '  "number_of_units": ...,\n'
+        '  "units": [{"unit_number": ..., "title": ..., "starting_page": ...}]\n'
+        '}\n\n'
+        "Rules:\n"
+        "- Do not answer any questions in the text\n"
+        "- Do not complete any exercises in the text\n"
+        "- Do not explain your reasoning\n"
+        "- Do not use markdown or backticks\n"
+        "- Do not output <think> blocks\n"
+        "- If a field is not found return null\n"
+        "- Output the JSON object and nothing else"
+    )
+
+    _USER_TEMPLATE = (
+        "Extract metadata from the following textbook front matter.\n\n"
+        "Return a single JSON object with exactly these keys:\n"
+        "  title            (string)\n"
+        "  grade_hint       (string or null)\n"
+        "  country          (string or null)\n"
+        "  author           (string or null)\n"
+        "  publisher        (string or null)\n"
+        "  isbn             (string or null)\n"
+        "  publication_year (string or null)\n"
+        "  number_of_units  (integer)\n"
+        "  units            (array of objects, each with: unit_number (int), title (string), starting_page (int))\n\n"
+        "Front matter:\n{front_matter}"
+    )
+
+    def __init__(self, ollama_client: object, model: str = _LLM_MODEL) -> None:
+        """Store the Ollama client and model name for later LLM calls."""
+        self._client = ollama_client
+        self._model = model
+        self.last_parsed_units: list[dict] = []
+
+    def extract(self, front_matter_text: str, publisher: str) -> TextbookMetadata | None:
+        """Call the LLM to parse front matter into a TextbookMetadata instance.
+
+        Returns None on empty input or any failure.  Stores the raw unit list
+        in ``self.last_parsed_units`` for the orchestrator.
+        """
+        self.last_parsed_units = []
+        if not front_matter_text or not front_matter_text.strip():
+            print("[WARN] MetadataExtractor: empty front matter — skipping LLM call")
+            return None
+
+        prompt = self._USER_TEMPLATE.format(front_matter=front_matter_text)
+        try:
+            response = self._client.chat(
+                model=self._model,
+                messages=[
+                    {"role": "system", "content": self._SYSTEM_PROMPT},
+                    {"role": "user", "content": prompt},
+                ],
+                format="json",
+                options={"think": False},
+            )
+            raw = response.message.content.strip()
+            raw = re.sub(r'<think>.*?</think>', '', raw, flags=re.DOTALL).strip()
+        except Exception as exc:
+            print(f"[ERROR] MetadataExtractor: LLM call failed — {exc}")
+            return None
+
+        try:
+            parsed = json.loads(raw)
+        except json.JSONDecodeError:
+            # Last-resort: find the first {...} block in the response
+            m = re.search(r'\{.*\}', raw, flags=re.DOTALL)
+            if m:
+                try:
+                    parsed = json.loads(m.group())
+                except json.JSONDecodeError as exc2:
+                    print(f"[ERROR] MetadataExtractor: JSON parse failed — {exc2}\nRaw: {raw[:200]}")
+                    return None
+            else:
+                print(f"[ERROR] MetadataExtractor: no JSON object found in response\nRaw: {raw[:200]}")
+                return None
+
+        self.last_parsed_units = parsed.get("units") or []
+
+        try:
+            return TextbookMetadata(
+                title=str(parsed["title"]) if parsed.get("title") else None,
+                grade_hint=parsed.get("grade_hint"),
+                country=parsed.get("country"),
+                author=parsed.get("author"),
+                publisher=parsed.get("publisher") or publisher,
+                isbn=parsed.get("isbn"),
+                publication_year=str(parsed["publication_year"]) if parsed.get("publication_year") else None,
+                number_of_units=int(parsed.get("number_of_units") or len(self.last_parsed_units) or 0),
+                cover_image_path=None,
+            )
+        except Exception as exc:
+            print(f"[ERROR] MetadataExtractor: TextbookMetadata construction failed — {exc}")
+            return None
+
+
+class UnitSummarizer:
+    """Generates a short description for each textbook unit via LLM (LLM Call 2).
+
+    Retrieves relevant chunks from ChromaDB and trims to ≤ 700 words of context
+    before calling the LLM, so the prompt stays small regardless of PDF length.
+    """
+
+    _SYSTEM_PROMPT = (
+        "You are an educational content summarizer. "
+        "Output only raw JSON. No markdown. No backticks. No explanation. No preamble."
+    )
+
+    _USER_TEMPLATE = (
+        "Write a one-sentence description of the following textbook unit.\n\n"
+        "Unit title: {title}\n\n"
+        "Sample content:\n{context}\n\n"
+        'Return a JSON object with exactly one key: {{"description": "<sentence>"}}'
+    )
+
+    def __init__(self, ollama_client: object, chroma_collection: object, model: str = _LLM_MODEL) -> None:
+        """Store the Ollama client, ChromaDB collection, and model name for context retrieval."""
+        self._client = ollama_client
+        self._collection = chroma_collection
+        self._model = model
+
+    @staticmethod
+    def _is_vague(title: str) -> bool:
+        """Return True when a title has fewer than 4 non-stopword words."""
+        words = [w for w in title.lower().split() if w not in _STOPWORDS]
+        return len(words) < 4
+
+    @staticmethod
+    def _trim_to_words(text: str, max_words: int = 700) -> str:
+        """Truncate text to at most max_words whitespace-delimited words."""
+        words = text.split()
+        if len(words) <= max_words:
+            return text
+        return " ".join(words[:max_words])
+
+    def summarize(self, unit_title: str, page_range: tuple[int, int]) -> str:
+        """Return a one-sentence description for the unit, or '' on any failure.
+
+        Primary retrieval uses a semantic query on the unit title.
+        Falls back to a page-range filter when the title is too vague.
+        Context is trimmed to 700 words before being sent to the LLM.
+        """
+        context = ""
+        try:
+            if self._is_vague(unit_title):
+                start, end = page_range
+                result = self._collection.get(
+                    where={"$and": [{"page": {"$gte": start}}, {"page": {"$lte": end}}]},
+                    limit=5,
+                )
+                docs: list[str] = result.get("documents") or []
+            else:
+                result = self._collection.query(query_texts=[unit_title], n_results=5)
+                nested: list[list[str]] = result.get("documents") or [[]]
+                docs = nested[0] if nested else []
+            context = self._trim_to_words(" ".join(d for d in docs if d))
+        except Exception as exc:
+            print(f"[WARN] UnitSummarizer: context retrieval failed for '{unit_title}' — {exc}")
+
+        if not context.strip():
+            return ""
+
+        prompt = self._USER_TEMPLATE.format(title=unit_title, context=context)
+        try:
+            response = self._client.chat(
+                model=self._model,
+                messages=[
+                    {"role": "system", "content": self._SYSTEM_PROMPT},
+                    {"role": "user", "content": prompt},
+                ],
+                format="json",
+                options={"think": False},
+            )
+            raw = response.message.content.strip()
+            raw = re.sub(r'<think>.*?</think>', '', raw, flags=re.DOTALL).strip()
+        except Exception as exc:
+            print(f"[ERROR] UnitSummarizer: LLM call failed for '{unit_title}' — {exc}")
+            return ""
+
+        try:
+            parsed = json.loads(raw)
+            return str(parsed.get("description") or "")
+        except json.JSONDecodeError as exc:
+            print(f"[ERROR] UnitSummarizer: JSON parse failed for '{unit_title}' — {exc}\nRaw: {raw[:200]}")
+            return ""
