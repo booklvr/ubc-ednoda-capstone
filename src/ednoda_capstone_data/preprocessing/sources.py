@@ -11,6 +11,7 @@ RAW_EDNODA_DIR = Path("data/raw/ednoda_snapshot")
 RAW_ACE_CEFR_DIR = Path("data/raw/ace_cefr")
 RAW_CEFR_LEVEL_DIR = Path("data/raw/cefr_level")
 RAW_ICLE_DIR = Path("data/raw/icle500_en")
+RAW_CELVA_DIR = Path("data/raw/celva")
 
 CEFR_SP_UPSTREAM_REPO = "https://github.com/yukiar/CEFR-SP"
 CEFR_SP_UPSTREAM_CORPUS_NOTE = "Upstream CEFR-SP corpus is expected under /CEFR-SP in the source repo."
@@ -59,6 +60,11 @@ def discover_icle_files(root: Path = RAW_ICLE_DIR) -> list[Path]:
     if not root.exists():
         return []
     return sorted(root.glob("*.json"))
+
+def discover_celva_files(root: Path = RAW_CELVA_DIR) -> list[Path]:
+    if not root.exists():
+        return []
+    return sorted(root.glob("*.csv"))
 
 
 RAW_PDF_DIR = Path("data/raw/pdfs")

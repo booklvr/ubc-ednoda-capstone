@@ -18,10 +18,12 @@ from ednoda_capstone_data.preprocessing.sources import (
     RAW_ACE_CEFR_DIR,
     RAW_CEFR_LEVEL_DIR,
     RAW_ICLE_DIR,
+    RAW_CELVA_DIR,
     discover_cefr_sp_tabular_files,
     discover_ednoda_snapshot_files,
     discover_cefr_level_files,
     discover_icle_files,
+    discover_celva_files,
     optional_cefrj_paths,
     required_cefrj_paths,
 )
@@ -139,6 +141,7 @@ def main() -> None:
     ace_cefr_files = discover_cefr_sp_tabular_files(RAW_ACE_CEFR_DIR)
     cefr_level_files = discover_cefr_level_files(RAW_CEFR_LEVEL_DIR)
     icle_files = discover_icle_files(RAW_ICLE_DIR)
+    celva_files = discover_celva_files(RAW_CELVA_DIR)
 
     status = {
         "all_pipeline_deps_present": all_pipeline_deps_present,
@@ -157,6 +160,8 @@ def main() -> None:
         "cefr_level_file_count": len(cefr_level_files),
         "icle_present": len(icle_files) > 0,
         "icle_file_count": len(icle_files),
+        "celva_present": len(celva_files) > 0,
+        "celva_file_count": len(celva_files),
         "jsonl_exists": jsonl_integrity["jsonl_exists"],
         "jsonl_valid_lines": jsonl_integrity["jsonl_valid_lines"],
         "jsonl_invalid_lines": jsonl_integrity["jsonl_invalid_lines"],
@@ -173,6 +178,7 @@ def main() -> None:
     print(f"- Ace-CEFR present: {status['ace_cefr_present']}")
     print(f"- CEFR-level present (optional): {status['cefr_level_present']} ({status['cefr_level_file_count']} files found)")
     print(f"- ICLE present (optional): {status['icle_present']} ({status['icle_file_count']} files found)")
+    print(f"- CELVA present (optional): {status['celva_present']} ({status['celva_file_count']} files found)")
     print(f"- JSONL exists: {status['jsonl_exists']} ({status['jsonl_valid_lines']} valid, {status['jsonl_invalid_lines']} invalid line(s))")
 
     manifest_path = Path("data/processed/pdf_pipeline_status.json")

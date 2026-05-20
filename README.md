@@ -76,7 +76,7 @@ For the initial capstone handoff, the recommended working set is:
     - `octanove-vocabulary-profile-c1c2-1.0.csv`
 - **Ednoda snapshot (optional)**
   - Local placement: `data/raw/ednoda_snapshot/` (first CSV will be ingested).
-- **ACE CEFR**
+- **ACE CEFR (optional)**
   - Paper site: https://arxiv.org/src/2506.14046v1/
   - Local placement: `data/raw/ace_cefr`
 - **CEFR Leveled A1-A2 Sentences (optional)**
@@ -85,6 +85,12 @@ For the initial capstone handoff, the recommended working set is:
   - The source is modified to include only A1-A2 sentences.
   - Local placement: `data/raw/cefr_level/`
   - Required file: `cefr_leveled_A1_A2_sentence.csv`
+- **ICLE (optional)**
+  - Source: https://huggingface.co/datasets/UniversalCEFR/icle500_en
+  - Local placement: `data/raw/icle500_en/`
+- **CELVA.Sp Collection (optional)**
+  - Source: https://nakala.fr/collection/10.34847/nkl.5f8an0ke
+  - Local placement: `data/raw/celva/`
 
 ## Quickstart
 
@@ -98,7 +104,7 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python -m pytest -q
-python scripts/preprocessing/fetch_public_data.py cefr-sp cefr-j ace-cefr icle500_en
+python scripts/preprocessing/fetch_public_data.py cefr-sp cefr-j ace-cefr icle500_en celva
 python scripts/preprocessing/preflight_check.py
 python scripts/preprocessing/build_all.py
 ```
@@ -149,6 +155,7 @@ Successful build outputs:
 - ACE CEFR: place tabular source files under `data/raw/ace_cefr/`
 - CEFR Leveled A1-A2 Sentences: optional CSV under `data/raw/cefr_level/`
 - ICLE essays: place json file under `data/raw/icle500_en/`
+- CELVA essays: place csv files under `data/raw/celva/`
 
 This repository does not currently ship with those datasets included.
 
@@ -156,7 +163,7 @@ This repository does not currently ship with those datasets included.
 
 - PDF pipeline check: `python scripts/preprocessing/preflight_check.py`
 - Tests: `python -m pytest -q`
-- Fetch recommended day-one datasets: `python scripts/preprocessing/fetch_public_data.py cefr-sp cefr-j ace-cefr icle500_en`
+- Fetch recommended day-one datasets: `python scripts/preprocessing/fetch_public_data.py cefr-sp cefr-j ace-cefr icle500_en celva`
 - List available dataset keys: `python scripts/preprocessing/fetch_public_data.py --list`
 - Full build: `python scripts/preprocessing/build_all.py`
 - Day-1 data summary: `python scripts/preprocessing/describe_processed_data.py`
@@ -204,6 +211,7 @@ Note:
 - **No ACE-CEFR rows**: verify tabular data exists under `data/raw/ace_cefr/` and includes sentence-like columns.
 - **No CEFR-level rows**: verify `cefr_leveled_A1_A2_sentence.csv` exists under `data/raw/cefr_level/`.
 - **No ICLE rows**: verify json data exists under `data/raw/ice500_en/`
+- **No CELVA rows**: verify tabular data exists under `data/raw/celva/`
 - **Invalid CEFR levels**: source values outside A1..C2 are rejected/flagged.
 - **Preflight shows missing data**: expected until raw datasets have been downloaded or exported into `data/raw/`.
 

@@ -22,10 +22,10 @@ except ImportError:
 from .io_utils import TABULAR_SUFFIXES, ensure_columns, read_tabular
 from .normalize import cefr_to_numeric, normalize_cefr, normalize_text
 from .schemas import GRAMMAR_REFERENCE_COLUMNS, SENTENCES_COLUMNS, TextbookMetadata, VOCABULARY_REFERENCE_COLUMNS
-from .sources import CEFRJ_C1C2_FILE, CEFRJ_GRAMMAR_FILE, CEFRJ_VOCAB_FILE, discover_icle_files
+from .sources import CEFRJ_C1C2_FILE, CEFRJ_GRAMMAR_FILE, CEFRJ_VOCAB_FILE, discover_icle_files, discover_celva_files
 
 TEXT_COLUMN_CANDIDATES = ["sentence", "text", "content", "example", "utterance"]
-CEFR_COLUMN_CANDIDATES = ["cefr", "level", "difficulty", "cefr_level"]
+CEFR_COLUMN_CANDIDATES = ["cefr", "level", "difficulty", "cefr_level", "cecrl"]
 
 
 def _utc_now() -> str:
@@ -331,6 +331,79 @@ def ingest_icle(raw_dir: Path) -> pd.DataFrame:
                 "created_at_utc": ts,
             })
             
+    return ensure_columns(pd.DataFrame(rows), SENTENCES_COLUMNS)
+
+def ingest_celva(raw_dir: Path) -> pd.DataFrame:
+    files = discover_celva_files(raw_dir)
+    if not files:
+        print(f"[WARN] CELVA raw directory empty or not found: {raw_dir}")
+        return ensure_columns(pd.DataFrame(), SENTENCES_COLUMNS)
+        
+    if spacy is None:
+        print("[WARN] ingest_celva: spacy not installed — pip install spacy")
+        return ensure_columns(pd.DataFrame(), SENTENCES_COLUMNS)
+    nlp = spacy.load("en_core_web_sm", disable=["ner", "tagger", "lemmatizer"])
+      
+    rows: list[dict] = []
+    ts = _utc_now()
+    for path in files:
+        df = pd.read_csv(path)
+        lowered_cols = {c.lower(): c for c in df.columns}
+        
+        text_col = lowered_cols.get("texte_etudiant")
+        cefr_col = lowered_cols.get("note_dialang_ecrit") or _choose_column(list(df.columns), CEFR_COLUMN_CANDIDATES)        
+        id_col = lowered_cols.get("pseudo")
+        topic_col = lowered_cols.get("domaine de specialite")
+        
+        if not text_col:
+            print(f"[WARN] ingest_celva: no text column found in {path.name}")
+            continue
+            
+        for idx, row in df.iterrows():
+            text = str(row.get(text_col, ""))
+            if not text or text.lower() == "nan":
+                continue
+
+            # prioritise Note_dialang_ecrit but use CECRL otherwise    
+            raw_cefr = row.get(lowered_cols.get("note_dialang_ecrit")) if lowered_cols.get("note_dialang_ecrit") else None
+            if pd.isna(raw_cefr) or str(raw_cefr).strip() == "":
+                raw_cefr = row.get(lowered_cols.get("cecrl")) if lowered_cols.get("cecrl") else None
+            
+            cefr = normalize_cefr(raw_cefr)
+            doc_id = str(row.get(id_col, idx)) if id_col else str(idx)
+            topic = str(row.get(topic_col, pd.NA)) if topic_col and not pd.isna(row.get(topic_col)) else pd.NA
+                        
+            # Sentence splitting
+            doc = nlp(text)
+            for sent_idx, sent in enumerate(doc.sents):
+                sent_text = sent.text.strip()
+                if not sent_text:
+                    continue
+                    
+                rows.append({
+                    "record_id": f"celva::{doc_id}::sent_{sent_idx}",
+                    "source_record_id": doc_id,
+                    "source_dataset": "celva",
+                    "source_subdataset": path.name,
+                    "text": sent_text,
+                    "text_normalized": normalize_text(sent_text),
+                    "cefr_level": cefr,
+                    "cefr_numeric": cefr_to_numeric(cefr),
+                    "license_label": "CC-BY 4.0 / Etalab 2.0",
+                    "license_url": "https://nakala.fr/10.34847/nkl.41d57kb0",
+                    "lang": "en",
+                    "granularity": "sentence",
+                    "difficulty_source": "gold",
+                    "topic_hint": topic,
+                    "grammar_hint": pd.NA,
+                    "grade_hint": pd.NA,
+                    "region_hint": pd.NA,
+                    "node_type": pd.NA,
+                    "is_publicly_redistributable": True,
+                    "metadata_json": json.dumps({"doc_sent_idx": f"{doc_id}::sent_{sent_idx}"}),
+                    "created_at_utc": ts,
+                })
+                
     return ensure_columns(pd.DataFrame(rows), SENTENCES_COLUMNS)
 
 def _normalize_vocab_record(record: pd.Series, idx: int, list_name: str, ts: str) -> dict:
