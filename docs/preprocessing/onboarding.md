@@ -40,7 +40,7 @@ Use the scripted fetch path for the default capstone setup:
 
 ```bash
 python scripts/fetch_public_data.py cefr-sp cefr-j
-python scripts/preflight_check.py
+python scripts/preprocessing/preflight_check.py
 ```
 
 This gives students the current recommended starting point:
@@ -49,7 +49,7 @@ This gives students the current recommended starting point:
 - `CEFR-J` vocabulary
 - `CEFR-J` grammar
 
-The preflight check should now report CEFR-SP and CEFR-J as present.
+The PDF pipeline check should now report CEFR-SP and CEFR-J as present.
 
 ## 5. Optional: place raw files manually
 

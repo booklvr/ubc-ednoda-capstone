@@ -154,7 +154,7 @@ This repository does not currently ship with those datasets included.
 
 ## Operations
 
-- Preflight check: `python scripts/preprocessing/preflight_check.py`
+- PDF pipeline check: `python scripts/preprocessing/preflight_check.py`
 - Tests: `python -m pytest -q`
 - Fetch recommended day-one datasets: `python scripts/preprocessing/fetch_public_data.py cefr-sp cefr-j ace-cefr icle500_en`
 - List available dataset keys: `python scripts/preprocessing/fetch_public_data.py --list`

@@ -26,7 +26,7 @@ After activating the virtual environment:
 
 ```bash
 python scripts/fetch_public_data.py core
-python scripts/preflight_check.py
+python scripts/preprocessing/preflight_check.py
 python scripts/build_all.py
 ```
 

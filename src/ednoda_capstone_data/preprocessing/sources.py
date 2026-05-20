@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 
 RAW_CEFR_SP_DIR = Path("data/raw/cefr_sp")
@@ -58,3 +59,30 @@ def discover_icle_files(root: Path = RAW_ICLE_DIR) -> list[Path]:
     if not root.exists():
         return []
     return sorted(root.glob("*.json"))
+
+
+RAW_PDF_DIR = Path("data/raw/pdfs")
+
+
+@dataclass
+class PublisherConfig:
+    """Per-publisher extraction settings used by the PDF ingestion pipeline."""
+
+    name: str
+    front_matter_pages: tuple[int, int]
+    known_toc_keywords: list[str]
+    lang: str = "eng"
+
+
+PUBLISHER_REGISTRY: dict[str, PublisherConfig] = {
+    "default": PublisherConfig(
+        name="default",
+        front_matter_pages=(1, 30),
+        known_toc_keywords=["contents", "table of contents", "units", "chapters", "lessons"],
+    ),
+    "cheonjae": PublisherConfig(
+        name="cheonjae",
+        front_matter_pages=(1, 25),
+        known_toc_keywords=["contents", "unit", "lesson", "차례", "목차"],
+    ),
+}
