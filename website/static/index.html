@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ednoda · ESL Sentence Generator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --border: #e2e5ea;
+      --text-primary: #111827;
+      --text-secondary: #6b7280;
+      --text-muted: #9ca3af;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-light: #eff6ff;
+      --danger: #ef4444;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.04);
+      --shadow-lg: 0 4px 24px rgba(0,0,0,.10);
+      --cefr-a1: #10b981; --cefr-a1-bg: #ecfdf5;
+      --cefr-a2: #0d9488; --cefr-a2-bg: #f0fdfa;
+      --cefr-b1: #3b82f6; --cefr-b1-bg: #eff6ff;
+      --cefr-b2: #6366f1; --cefr-b2-bg: #eef2ff;
+      --cefr-c1: #8b5cf6; --cefr-c1-bg: #f5f3ff;
+      --cefr-c2: #ec4899; --cefr-c2-bg: #fdf2f8;
+      --cefr-none: #6b7280; --cefr-none-bg: #f3f4f6;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 17px;
+      color: var(--text-primary);
+      letter-spacing: -0.3px;
+    }
+
+    .logo-dot {
+      width: 8px; height: 8px;
+      background: var(--accent);
+      border-radius: 50%;
+    }
+
+    .header-tag {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+
+    .api-link {
+      font-size: 13px;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .api-link:hover { text-decoration: underline; }
+
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 40px 24px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      padding: 20px 24px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .card-subtitle {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .card-body { padding: 20px 24px; }
+
+    .field { margin-bottom: 18px; }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    textarea, select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text-primary);
+      background: var(--surface);
+      transition: border-color .15s;
+      outline: none;
+    }
+
+    textarea { resize: vertical; min-height: 100px; line-height: 1.6; }
+
+    textarea:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .range-field label { display: flex; justify-content: space-between; }
+    .range-val { font-weight: 600; color: var(--accent); }
+
+    input[type=range] {
+      width: 100%;
+      accent-color: var(--accent);
+      margin-top: 4px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 11px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s, transform .1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .btn:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn:active:not(:disabled) { transform: scale(.98); }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .results-panel {}
+
+    .results-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .results-count {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .slot-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .slot-badge {
+      background: var(--accent-light);
+      color: var(--accent);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .results-list { padding: 16px 24px; display: flex; flex-direction: column; gap: 12px; }
+
+    .result-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      transition: box-shadow .15s;
+    }
+
+    .result-card:hover { box-shadow: var(--shadow-lg); }
+
+    .result-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .result-sentence {
+      font-size: 15px;
+      color: var(--text-primary);
+      line-height: 1.5;
+      flex: 1;
+    }
+
+    .result-sentence mark {
+      background: none;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .cefr-badge {
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      letter-spacing: .5px;
+    }
+
+    .cefr-A1 { background: var(--cefr-a1-bg); color: var(--cefr-a1); }
+    .cefr-A2 { background: var(--cefr-a2-bg); color: var(--cefr-a2); }
+    .cefr-B1 { background: var(--cefr-b1-bg); color: var(--cefr-b1); }
+    .cefr-B2 { background: var(--cefr-b2-bg); color: var(--cefr-b2); }
+    .cefr-C1 { background: var(--cefr-c1-bg); color: var(--cefr-c1); }
+    .cefr-C2 { background: var(--cefr-c2-bg); color: var(--cefr-c2); }
+    .cefr-none { background: var(--cefr-none-bg); color: var(--cefr-none); }
+
+    .result-meta {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .score-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex: 1;
+    }
+
+    .score-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: .4px;
+    }
+
+    .score-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .score-bar {
+      flex: 1;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .score-fill {
+      height: 100%;
+      border-radius: 2px;
+      background: var(--accent);
+      transition: width .4s ease;
+    }
+
+    .score-fill.sim { background: #10b981; }
+
+    .score-num {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      min-width: 36px;
+      text-align: right;
+    }
+
+    .empty-state {
+      padding: 60px 24px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .empty-icon { font-size: 40px; margin-bottom: 12px; }
+    .empty-title { font-size: 15px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+    .empty-desc { font-size: 13px; }
+
+    .error-banner {
+      margin: 16px 24px 0;
+      padding: 12px 14px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: var(--radius-sm);
+      color: var(--danger);
+      font-size: 13px;
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      main { grid-template-columns: 1fr; }
+      .row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    Ednoda
+    <span class="header-tag">ESL Generator</span>
+  </div>
+  <a href="/docs" class="api-link" target="_blank">API Docs ↗</a>
+</header>
+
+<main>
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Generate Sentence Variants</div>
+      <div class="card-subtitle">RoBERTa MLM · CEFR-J vocabulary filter</div>
+    </div>
+    <div class="card-body">
+      <div class="field">
+        <label for="sentence">Input Sentence</label>
+        <textarea id="sentence" placeholder="e.g. Do you like baseball?"></textarea>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="difficulty">CEFR Level</label>
+          <select id="difficulty">
+            <option value="">Any level</option>
+            <option value="A1">A1 — Beginner</option>
+            <option value="A2">A2 — Elementary</option>
+            <option value="B1">B1 — Intermediate</option>
+            <option value="B2">B2 — Upper-Intermediate</option>
+            <option value="C1">C1 — Advanced</option>
+            <option value="C2">C2 — Mastery</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="top_k">Results</label>
+          <select id="top_k">
+            <option value="5">5</option>
+            <option value="10" selected>10</option>
+            <option value="20">20</option>
+            <option value="30">30</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field range-field">
+        <label for="min_sim">
+          Min Semantic Similarity
+          <span class="range-val" id="sim-val">0.30</span>
+        </label>
+        <input type="range" id="min_sim" min="0" max="1" step="0.05" value="0.30" />
+      </div>
+
+      <button class="btn" id="generate-btn" onclick="generate()">
+        <div class="spinner" id="spinner"></div>
+        <span id="btn-text">Generate</span>
+      </button>
+
+      <div class="error-banner" id="error-banner"></div>
+    </div>
+  </div>
+
+  <div class="card results-panel" id="results-panel">
+    <div class="results-header">
+      <div>
+        <div class="card-title">Results</div>
+        <div class="results-count" id="results-count">—</div>
+      </div>
+      <div class="slot-info" id="slot-info" style="display:none">
+        Slot: <span class="slot-badge" id="slot-word"></span>
+      </div>
+    </div>
+    <div id="results-body">
+      <div class="empty-state">
+        <div class="empty-icon">✦</div>
+        <div class="empty-title">Ready to generate</div>
+        <div class="empty-desc">Enter a sentence and click Generate to see CEFR-aligned variants.</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  const simSlider = document.getElementById('min_sim');
+  const simVal = document.getElementById('sim-val');
+  simSlider.addEventListener('input', () => {
+    simVal.textContent = parseFloat(simSlider.value).toFixed(2);
+  });
+
+  function cefrClass(level) {
+    const map = { A1:'A1', A2:'A2', B1:'B1', B2:'B2', C1:'C1', C2:'C2' };
+    return map[level] ? `cefr-${map[level]}` : 'cefr-none';
+  }
+
+  function highlight(sentence, replacement) {
+    const escaped = replacement.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return sentence.replace(new RegExp(`\\b${escaped}\\b`, 'i'), m => `<mark>${m}</mark>`);
+  }
+
+  function scoreBar(value, cls = '') {
+    const pct = Math.round(value * 100);
+    return `
+      <div class="score-bar">
+        <div class="score-fill ${cls}" style="width:${pct}%"></div>
+      </div>
+      <span class="score-num">${value.toFixed(3)}</span>`;
+  }
+
+  function renderResults(data) {
+    const body = document.getElementById('results-body');
+    const slotInfo = document.getElementById('slot-info');
+    const slotWord = document.getElementById('slot-word');
+    const count = document.getElementById('results-count');
+
+    if (!data.length) {
+      slotInfo.style.display = 'none';
+      count.textContent = 'No results';
+      body.innerHTML = `<div class="empty-state">
+        <div class="empty-icon">○</div>
+        <div class="empty-title">No variants found</div>
+        <div class="empty-desc">Try lowering the minimum similarity, removing the CEFR filter, or using a different sentence.</div>
+      </div>`;
+      return;
+    }
+
+    slotWord.textContent = data[0].slot_word;
+    slotInfo.style.display = 'flex';
+    count.textContent = `${data.length} variant${data.length !== 1 ? 's' : ''} found`;
+
+    const items = data.map(r => {
+      const badgeCls = cefrClass(r.cefr_level);
+      const labelDisplay = r.cefr_level === '—' ? '—' : r.cefr_level;
+      return `
+        <div class="result-card">
+          <div class="result-top">
+            <div class="result-sentence">${highlight(r.text, r.replacement)}</div>
+            <span class="cefr-badge ${badgeCls}">${labelDisplay}</span>
+          </div>
+          <div class="result-meta">
+            <div class="score-item">
+              <span class="score-label">BERT Score</span>
+              <div class="score-bar-wrap">${scoreBar(r.bert_score)}</div>
+            </div>
+            <div class="score-item">
+              <span class="score-label">Semantic Sim</span>
+              <div class="score-bar-wrap">${scoreBar(r.semantic_sim, 'sim')}</div>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+
+    body.innerHTML = `<div class="results-list">${items}</div>`;
+  }
+
+  async function generate() {
+    const sentence = document.getElementById('sentence').value.trim();
+    const difficulty = document.getElementById('difficulty').value;
+    const top_k = parseInt(document.getElementById('top_k').value);
+    const min_sim = parseFloat(document.getElementById('min_sim').value);
+    const btn = document.getElementById('generate-btn');
+    const spinner = document.getElementById('spinner');
+    const btnText = document.getElementById('btn-text');
+    const errorBanner = document.getElementById('error-banner');
+
+    if (!sentence) {
+      document.getElementById('sentence').focus();
+      return;
+    }
+
+    btn.disabled = true;
+    spinner.style.display = 'block';
+    btnText.textContent = 'Generating…';
+    errorBanner.style.display = 'none';
+
+    try {
+      const res = await fetch('/api/fill', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sentence, difficulty: difficulty || null, top_k, min_sim }),
+      });
+
+      if (!res.ok) {
+        const text = await res.text();
+        let msg = `HTTP ${res.status}`;
+        try { msg = JSON.parse(text).detail || msg; } catch {}
+        throw new Error(msg);
+      }
+
+      const data = await res.json();
+      renderResults(data);
+    } catch (e) {
+      errorBanner.textContent = `Error: ${e.message}`;
+      errorBanner.style.display = 'block';
+    } finally {
+      btn.disabled = false;
+      spinner.style.display = 'none';
+      btnText.textContent = 'Generate';
+    }
+  }
+
+  document.getElementById('sentence').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) generate();
+  });
+</script>
+</body>
+</html>

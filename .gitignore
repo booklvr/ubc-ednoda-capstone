@@ -4,6 +4,7 @@ __pycache__/
 .venv/
 data/raw/*
 !data/raw/ednoda_snapshot/
+!data/raw/cefr_level/
 data/interim/
 data/processed/
 reports/validation_report.json
