@@ -76,6 +76,27 @@ DATASET_SPECS: dict[str, DatasetSpec] = {
         notes="International Corpus of Learner English (ICLE) subset from UniversalCEFR.",
         hf_repo_id="UniversalCEFR/icle500_en"
     ),
+    "celva": DatasetSpec(
+        key="celva",
+        title="CELVA",
+        mode="scripted",
+        target_dir="data/raw/celva",
+        notes="L2 learner language data for the study of English for Specific Purposes.",
+        files=(
+            DownloadFile(
+                url="https://api.nakala.fr/data/10.34847/nkl.41d57kb0/98988f2ee7317d44c1db6d371804c42ce8126fca",
+                relative_path="data_public_anglais_annotated_CEFR_dialang.csv"
+            ),
+            DownloadFile(
+                url="https://api.nakala.fr/data/10.34847/nkl.98cb790l/ecf290d654b576fb3c872aec7ac3b77707c334b0",
+                relative_path="celva_human_2018_2023.csv"
+            ),
+            DownloadFile(
+                url="https://api.nakala.fr/data/10.34847/nkl.8984jeg7/1b88586d0cb886a0de82c2762918fbfc407a2a49",
+                relative_path="celva_human_2023_2024.csv"
+            ),
+        )
+    ),
     "ud-english-esl": DatasetSpec(
         key="ud-english-esl",
         title="UD English-ESL",
